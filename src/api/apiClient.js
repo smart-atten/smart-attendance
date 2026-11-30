@@ -52,6 +52,13 @@ function authorized(accessToken, options = {}) {
   return { ...options, headers: { ...options.headers, Authorization: `Bearer ${accessToken}` } }
 }
 
+function buildAuthHeaders(accessToken, devStudentNo, extraHeaders = {}) {
+  const headers = { ...extraHeaders }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  if (devStudentNo) headers['X-Dev-Student-No'] = devStudentNo
+  return headers
+}
+
 export function getCurrentStudent(accessToken) {
   return apiRequest('/api/me', authorized(accessToken))
 }
@@ -65,22 +72,47 @@ export function checkIn(accessToken, sessionId) {
   return apiRequest(`/api/attendance/${encodeURIComponent(sessionId)}/check-in`, authorized(accessToken, { method: 'POST' }))
 }
 
-export function getPosts(accessToken, filters = {}) {
+export function getPosts(accessToken, filters = {}, { devStudentNo } = {}) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
     if (value != null && value !== '') query.set(key, String(value))
   }
-  return apiRequest(`/api/posts${query.size ? `?${query}` : ''}`, authorized(accessToken))
+  return apiRequest(`/api/posts${query.size ? `?${query}` : ''}`, {
+    headers: buildAuthHeaders(accessToken, devStudentNo),
+  })
 }
 
-export function getPost(accessToken, postId) {
-  return apiRequest(`/api/posts/${encodeURIComponent(postId)}`, authorized(accessToken))
+export function getPost(accessToken, postId, { devStudentNo } = {}) {
+  return apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+    headers: buildAuthHeaders(accessToken, devStudentNo),
+  })
 }
 
-export function createPost(accessToken, post) {
-  return apiRequest('/api/posts', authorized(accessToken, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(post),
-  }))
+export function createPost(accessToken, post, { devStudentNo } = {}) {
+  return apiRequest('/api/posts', {
+    method: 'POST',
+    headers: buildAuthHeaders(accessToken, devStudentNo, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify(post),
+  })
+}
+
+export function uploadPostAttachments(accessToken, postId, files, { devStudentNo } = {}) {
+  const formData = new FormData()
+  for (const file of files) {
+    formData.append('files', file)
+  }
+  return apiRequest(`/api/posts/${encodeURIComponent(postId)}/attachments`, {
+    method: 'POST',
+    headers: buildAuthHeaders(accessToken, devStudentNo),
+    body: formData,
+  })
+}
+
+export function deletePost(accessToken, postId, { devStudentNo } = {}) {
+  return apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+    method: 'DELETE',
+    headers: buildAuthHeaders(accessToken, devStudentNo),
+  })
 }
 
 export function getNotifications(accessToken) {
