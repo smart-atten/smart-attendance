@@ -183,14 +183,22 @@ export default function QnA() {
         { devStudentNo },
       );
 
+      // 글 등록은 이미 성공했으므로, 사진 업로드가 실패해도 '접수 실패'로 처리하지 않습니다.
+      // (실패로 보여주면 학생이 다시 제출해 같은 글이 중복 등록됨)
       let uploadedAttachments = created.attachments ?? [];
+      let uploadWarning = null;
       if (files.length > 0) {
-        uploadedAttachments = await uploadPostAttachments(
-          accessToken,
-          created.postId,
-          files,
-          { devStudentNo },
-        );
+        try {
+          uploadedAttachments = await uploadPostAttachments(
+            accessToken,
+            created.postId,
+            files,
+            { devStudentNo },
+          );
+        } catch (uploadError) {
+          if (uploadError?.status === 401 && !isDevSession) handleApiError(uploadError);
+          uploadWarning = `문의는 접수되었지만 사진 첨부에 실패했습니다. ${uploadError?.message ?? ''}`.trim();
+        }
       }
 
       const postId = String(created.postId);
@@ -208,6 +216,7 @@ export default function QnA() {
         category,
         title: created.title ?? title,
         createdAt: created.createdAt ?? new Date().toISOString(),
+        uploadWarning,
       });
       navigateView('complete');
     } catch (error) {
@@ -222,6 +231,7 @@ export default function QnA() {
   };
 
   const handleDeleteInquiry = async (postId) => {
+    if (!window.confirm('이 문의를 삭제할까요? 삭제한 문의는 다시 볼 수 없습니다.')) return;
     try {
       await deletePost(accessToken, postId, { devStudentNo });
       setMyPosts((prev) => prev.filter((p) => p.post_id !== postId));
