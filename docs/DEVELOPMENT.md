@@ -29,7 +29,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 
 | 경로 | 상태 |
 |---|---|
-| `POST /api/auth/login` | 501 미구현. 요청 `{ "studentNo": "...", "password": "..." }`, 성공 응답 예정 `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 3600 }` (`expiresIn`은 초). |
+| `POST /api/auth/login` | 501 미구현. 요청 `{ "studentNo": "...", "password": "...", "studentType": "UNDERGRAD" }` (`studentType`은 `UNDERGRAD`(학부) 또는 `GRADUATE`(대학원), `users.student_type`과 일치해야 함), 성공 응답 예정 `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 3600 }` (`expiresIn`은 초). |
 | `GET /api/dev/students/20232656/timetable?year=2026&term=2` | 개발용 DB 조회 예시. 인증이 없으므로 로컬 더미 데이터에만 사용합니다. 하나의 강좌에 시간 슬롯이 여럿이면 행도 여러 개입니다. |
 | `GET /api/me`, `/api/me/timetable`, `/api/me/attendance` | 501 미구현 |
 | `POST /api/attendance/{sessionId}/check-in` | 501 미구현 |

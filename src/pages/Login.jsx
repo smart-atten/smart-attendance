@@ -1,14 +1,26 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth.js';
+import { STUDENT_TYPE, STUDENT_TYPE_LABELS } from '../domain/user.js';
 
+const CONSENT_ITEMS = [
+  '전자출결 시스템의 원활한 운영과 지원을 위하여 휴대폰 개인정보를 수집함에 동의합니다.',
+  '수집한 개인정보는 오직 전자출결시스템을 위해서만 사용됩니다.',
+  '수집 개인정보 : 단말기 정보, 앱 버전 정보',
+];
+
+const inputClass =
+  'w-full h-9 px-3 text-[15px] text-gray-900 bg-white border border-gray-300 rounded-md focus:outline-none focus:border-[#0b338f]';
+
+// 학생 등록(로그인) 화면: 학생 구분 + ID(학번) + Password 입력 후 '학생인증'으로 로그인
+// 한 번 인증하면 토큰 만료 전까지 자동 로그인 상태가 유지됩니다.
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { status, login } = useAuth();
+  const [studentType, setStudentType] = useState('');
   const [studentNo, setStudentNo] = useState('');
   const [password, setPassword] = useState('');
-  const [autoLogin, setAutoLogin] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -16,25 +28,23 @@ export default function Login() {
 
   if (status === 'authenticated') return <Navigate to={redirectTo} replace />;
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
 
-    if (!studentNo.trim() || !password.trim()) {
-      setErrorMsg('학번(교번)과 비밀번호를 모두 입력해 주세요.');
-      return;
-    }
+    if (!studentType) return setErrorMsg('학생 구분을 선택해 주세요.');
+    if (!studentNo.trim() || !password) return setErrorMsg('ID와 Password를 모두 입력해 주세요.');
 
     setSubmitting(true);
     setErrorMsg('');
     try {
-      await login(studentNo.trim(), password, autoLogin);
+      await login(studentNo.trim(), password, studentType);
       navigate(redirectTo, { replace: true });
     } catch (error) {
       setErrorMsg(
         error.status === 401
-          ? '학번(교번) 또는 비밀번호가 올바르지 않습니다.'
-          : error.message || '로그인에 실패했습니다.',
+          ? '학생 구분, ID 또는 Password가 올바르지 않습니다.'
+          : error.message || '학생인증에 실패했습니다.',
       );
     } finally {
       setSubmitting(false);
@@ -42,86 +52,99 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col justify-between px-7 py-12 font-sans">
-      <div className="mt-10">
-        <div className="inline-block bg-[#0b338f] text-white text-[11px] font-bold px-2.5 py-1 rounded mb-3 tracking-wider">
-          BAEKSEOK UNIVERSITY
-        </div>
-        <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
-          백석대학교
-          <br />
-          <span className="text-[#0b338f]">스마트 출결 시스템</span>
-        </h1>
-        <p className="text-xs text-gray-500 mt-2">
-          종합정보시스템 학번(교번) 및 비밀번호로 로그인하세요.
-        </p>
-      </div>
+    <div className="min-h-screen bg-white flex flex-col">
+      <header className="bg-[#0b338f] text-white h-14 flex items-center justify-center shadow-md">
+        <h1 className="text-base font-bold tracking-tight">학생 등록</h1>
+      </header>
 
-      <form onSubmit={handleLogin} className="my-auto space-y-4">
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5">
-            학번 / 교번
-          </label>
-          <input
-            type="text"
-            value={studentNo}
-            onChange={(e) => setStudentNo(e.target.value)}
-            placeholder="예: 20232656"
-            inputMode="numeric"
-            autoComplete="username"
-            className="w-full px-4 py-3.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-[#0b338f] bg-gray-50 focus:bg-white transition"
-          />
+      <div className="px-6 pt-9 pb-10">
+        {/* 로고 (이미지 파일을 받으면 교체) */}
+        <div className="text-center text-[#0b4ea2] select-none" aria-label="백석대학교 BAEKSEOK UNIVERSITY">
+          <p className="text-[34px] font-black tracking-tight leading-none">백석대학교</p>
+          <p className="text-[13px] font-bold tracking-wide mt-1.5">BAEKSEOK UNIVERSITY</p>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1.5">
-            비밀번호
-          </label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="비밀번호를 입력하세요"
-            autoComplete="current-password"
-            className="w-full px-4 py-3.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:border-[#0b338f] bg-gray-50 focus:bg-white transition"
-          />
-        </div>
+        <form onSubmit={handleSubmit} noValidate className="mt-6">
+          <div className="grid grid-cols-[84px_1fr] items-center gap-x-3 gap-y-2.5">
+            <label htmlFor="login-student-type" className="text-right text-[15px] text-gray-900">
+              학생 구분
+            </label>
+            <select
+              id="login-student-type"
+              value={studentType}
+              onChange={(e) => setStudentType(e.target.value)}
+              className={`${inputClass} ${studentType ? '' : 'text-gray-500'}`}
+            >
+              <option value="">학생 구분 선택</option>
+              {Object.values(STUDENT_TYPE).map((type) => (
+                <option key={type} value={type}>
+                  {STUDENT_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
 
-        <div className="flex items-center justify-between pt-1">
-          <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+            <label htmlFor="login-id" className="text-right text-[15px] text-gray-900">
+              ID
+            </label>
             <input
-              type="checkbox"
-              checked={autoLogin}
-              onChange={(e) => setAutoLogin(e.target.checked)}
-              className="w-4 h-4 accent-[#0b338f] rounded"
+              id="login-id"
+              type="text"
+              inputMode="numeric"
+              autoComplete="username"
+              value={studentNo}
+              onChange={(e) => setStudentNo(e.target.value)}
+              className={inputClass}
             />
-            자동 로그인
-          </label>
-          <span className="text-[11px] text-gray-400">
-            기기 변경은 환경설정에서 신청
-          </span>
-        </div>
 
-        {errorMsg && (
-          <p role="alert" className="text-xs text-red-600 font-medium bg-red-50 px-3 py-2 rounded">
-            {errorMsg}
+            <label htmlFor="login-password" className="text-right text-[15px] text-gray-900">
+              Password
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          {/* 개인정보 수집 안내 */}
+          <ul className="mt-6 space-y-3 text-[13px] text-gray-900 leading-snug break-keep">
+            {CONSENT_ITEMS.map((text) => (
+              <li key={text} className="flex gap-2">
+                <span className="mt-[3px] w-3 h-3 rounded-full border-[1.5px] border-gray-900 shrink-0" aria-hidden="true" />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+
+          {/* '동의'는 안내 문구에 대한 표시이며 체크박스가 아닙니다 */}
+          <p className="mt-3 flex items-center justify-end gap-1.5 text-[14px] text-gray-900">
+            <span className="w-5 h-5 rounded bg-gray-600 text-white flex items-center justify-center" aria-hidden="true">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+            동의
           </p>
-        )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full bg-[#0b338f] hover:bg-[#08266d] active:scale-[0.99] disabled:opacity-60 text-white font-bold text-sm py-3.5 rounded-lg shadow-md transition mt-2"
-        >
-          {submitting ? '로그인 중...' : '로그인'}
-        </button>
-      </form>
+          {errorMsg && (
+            <p role="alert" className="mt-5 text-center text-[13px] font-medium text-red-600">
+              {errorMsg}
+            </p>
+          )}
 
-      <div className="text-center border-t border-gray-100 pt-5">
-        <p className="text-[11px] text-gray-400">
-          학번/비밀번호 분실 시 백석대학교 종합정보시스템을 이용해 주세요.
-        </p>
-        <p className="text-[10px] text-gray-300 mt-1">Version : 1.0.4 (5)</p>
+          <div className="mt-6 text-center">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="text-[17px] text-[#0b4ea2] font-medium px-4 py-2 active:opacity-60 disabled:text-gray-400"
+            >
+              {submitting ? '인증 중...' : '학생인증'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
