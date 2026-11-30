@@ -59,17 +59,18 @@ export default function AuthProvider({ children }) {
     return () => clearTimeout(timer);
   }, [session, logout]);
 
-  const login = useCallback(async (studentNo, password, remember) => {
+  // 한 번 로그인하면 토큰 만료 전까지 항상 자동 로그인 상태를 유지합니다.
+  const login = useCallback(async (studentNo, password, studentType) => {
     let nextSession;
     try {
-      nextSession = createAuthSession(await requestLogin(studentNo, password));
+      nextSession = createAuthSession(await requestLogin(studentNo, password, studentType));
     } catch (error) {
       // 백엔드 로그인(JWT 발급)이 아직 501이면 개발 서버에서만 학번으로 임시 로그인합니다.
       if (!(import.meta.env.DEV && error.status === 501)) throw error;
       nextSession = { accessToken: null, mode: 'dev', studentNo, expiresAt: Date.now() + DEV_SESSION_MS };
     }
     const loaded = await fetchUser(nextSession);
-    saveAuthSession(nextSession, remember);
+    saveAuthSession(nextSession, true);
     setSession(nextSession);
     setUser(loaded);
     setStatus('authenticated');

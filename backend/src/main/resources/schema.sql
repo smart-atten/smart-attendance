@@ -2,6 +2,7 @@ CREATE TABLE users (
  user_id BIGINT AUTO_INCREMENT PRIMARY KEY, login_id VARCHAR(50) UNIQUE,
  student_no VARCHAR(20) UNIQUE, password_hash VARCHAR(255) NOT NULL,
  display_name VARCHAR(80) NOT NULL, role VARCHAR(10) NOT NULL DEFAULT 'STUDENT' CONSTRAINT ck_users_student_role CHECK (role = 'STUDENT'),
+ student_type VARCHAR(10) NOT NULL DEFAULT 'UNDERGRAD' CONSTRAINT ck_users_student_type CHECK (student_type IN ('UNDERGRAD','GRADUATE')),
  push_enabled BOOLEAN NOT NULL DEFAULT FALSE, push_endpoint TEXT, push_p256dh VARCHAR(255), push_auth VARCHAR(255),
  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 );
@@ -69,3 +70,17 @@ CREATE TABLE notification_recipients (
  FOREIGN KEY (notification_id) REFERENCES notifications(notification_id), FOREIGN KEY (user_id) REFERENCES users(user_id),
  UNIQUE (notification_id, user_id)
 );
+
+-- DB 설계서 v1.2 제약조건(A.2)·권장 인덱스(A.3). 기존 DB에는 db-updates/003으로 적용합니다.
+ALTER TABLE schedule_slots ADD CONSTRAINT uq_schedule_slots_offering_day_start UNIQUE (offering_id, weekday, start_time);
+ALTER TABLE class_sessions ADD CONSTRAINT ck_class_sessions_time CHECK (ends_at > starts_at);
+ALTER TABLE class_sessions ADD CONSTRAINT ck_class_sessions_checkin CHECK (checkin_close_at > checkin_open_at);
+ALTER TABLE post_attachments ADD CONSTRAINT ck_post_attachments_size CHECK (size_bytes >= 0);
+CREATE INDEX idx_course_offerings_term ON course_offerings (academic_year, term_code, offering_id);
+CREATE INDEX idx_class_sessions_week ON class_sessions (offering_id, week_no, session_date);
+CREATE INDEX idx_attendance_records_session_status ON attendance_records (session_id, status);
+CREATE INDEX idx_attendance_events_attendance_time ON attendance_events (attendance_id, occurred_at);
+CREATE INDEX idx_posts_list ON posts (post_type, is_faq, deleted_at, created_at);
+CREATE FULLTEXT INDEX ftx_posts_title_body ON posts (title, body) WITH PARSER ngram;
+CREATE INDEX idx_notifications_type_created ON notifications (notification_type, created_at);
+CREATE INDEX idx_notification_recipients_user_read ON notification_recipients (user_id, read_at);

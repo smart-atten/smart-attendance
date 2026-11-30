@@ -33,11 +33,11 @@ export function getDemoStudent(studentNo) {
   return apiRequest(`/api/dev/students/${encodeURIComponent(studentNo)}`)
 }
 
-export function login(studentNo, password) {
+export function login(studentNo, password, studentType) {
   return apiRequest('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ studentNo, password }),
+    body: JSON.stringify({ studentNo, password, studentType }),
   })
 }
 

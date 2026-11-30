@@ -3,6 +3,16 @@ export const ROLE = /** @type {const} */ ({
   ADMIN: 'ADMIN',
 })
 
+export const STUDENT_TYPE = /** @type {const} */ ({
+  UNDERGRAD: 'UNDERGRAD',
+  GRADUATE: 'GRADUATE',
+})
+
+export const STUDENT_TYPE_LABELS = {
+  [STUDENT_TYPE.UNDERGRAD]: '학부',
+  [STUDENT_TYPE.GRADUATE]: '대학원',
+}
+
 export const ROLE_LABELS = {
   [ROLE.STUDENT]: '학생',
   [ROLE.ADMIN]: '관리자',

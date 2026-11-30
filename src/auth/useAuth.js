@@ -8,7 +8,7 @@ export const AuthContext = createContext(null);
  *   user: import('../domain/user.js').User | null,
  *   session: { accessToken: string | null, expiresAt: number, mode?: 'dev', studentNo?: string } | null,
  *   isDevSession: boolean,
- *   login: (studentNo: string, password: string, remember: boolean) => Promise<void>,
+ *   login: (studentNo: string, password: string, studentType: string) => Promise<void>,
  *   logout: () => void,
  *   handleApiError: (error: Error & { status?: number }) => void,
  * }}
