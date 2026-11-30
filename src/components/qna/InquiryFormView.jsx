@@ -317,6 +317,12 @@ export function InquiryCompleteView({ receipt, onConfirm, onGoMyInquiries }) {
           </div>
         </div>
 
+        {receipt.uploadWarning && (
+          <p role="alert" className="w-full mt-3 bg-amber-50 border border-amber-200 text-amber-800 text-[12px] leading-[18px] px-3 py-2 rounded-lg break-keep">
+            {receipt.uploadWarning}
+          </p>
+        )}
+
         <div className="w-full mt-auto pt-8 space-y-2.5">
           <button
             type="button"
