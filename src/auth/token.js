@@ -26,7 +26,7 @@ function decodeJwtPayload(token) {
 export function createAuthSession({ accessToken, tokenType = 'Bearer', expiresIn }) {
   const payload = decodeJwtPayload(accessToken);
   const expiresAt = payload?.exp ? payload.exp * 1000 : Date.now() + Number(expiresIn ?? 0) * 1000;
-  return { accessToken, tokenType, expiresAt };
+  return { accessToken, tokenType, expiresAt, studentNo: payload?.studentNo ?? null };
 }
 
 export function isSessionValid(session) {

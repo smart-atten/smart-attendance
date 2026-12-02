@@ -11,6 +11,7 @@ import {
 } from './token.js';
 
 const DEV_SESSION_MS = 8 * 60 * 60 * 1000;
+const MAX_TIMER_MS = 24 * 60 * 60 * 1000;
 
 async function fetchUser(session) {
   if (session.mode === 'dev') return toUser(await getDemoStudent(session.studentNo));
@@ -55,7 +56,14 @@ export default function AuthProvider({ children }) {
   // 토큰 만료 시각이 되면 자동 로그아웃합니다.
   useEffect(() => {
     if (!session) return;
-    const timer = setTimeout(logout, Math.max(0, session.expiresAt - Date.now()));
+    // setTimeout은 약 24.8일(2^31-1ms)을 넘기면 즉시 실행되므로, 길면 하루마다 다시 확인합니다.
+    let timer;
+    const schedule = () => {
+      const remaining = session.expiresAt - Date.now();
+      if (remaining <= 0) return logout();
+      timer = setTimeout(schedule, Math.min(remaining, MAX_TIMER_MS));
+    };
+    schedule();
     return () => clearTimeout(timer);
   }, [session, logout]);
 

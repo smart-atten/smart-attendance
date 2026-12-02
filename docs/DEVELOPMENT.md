@@ -29,7 +29,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 
 | 경로 | 상태 |
 |---|---|
-| `POST /api/auth/login` | 501 미구현. 요청 `{ "studentNo": "...", "password": "...", "studentType": "UNDERGRAD" }` (`studentType`은 `UNDERGRAD`(학부) 또는 `GRADUATE`(대학원), `users.student_type`과 일치해야 함), 성공 응답 예정 `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 3600 }` (`expiresIn`은 초). |
+| `POST /api/auth/login` | 요청 `{ "studentNo": "...", "password": "...", "studentType": "UNDERGRAD" }` (`studentType`은 `UNDERGRAD`(학부) 또는 `GRADUATE`(대학원), `users.student_type`과 일치해야 함). 성공 시 `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 2592000 }` (`expiresIn`은 초, 기본 30일). 빈 값·잘못된 학생 구분은 400, 학번·비밀번호·학생 구분이 틀리면 401. |
 | `GET /api/dev/students/20232656/timetable?year=2026&term=2` | 개발용 DB 조회 예시. 인증이 없으므로 로컬 더미 데이터에만 사용합니다. 하나의 강좌에 시간 슬롯이 여럿이면 행도 여러 개입니다. |
 | `GET /api/me`, `/api/me/timetable`, `/api/me/attendance` | 501 미구현 |
 | `POST /api/attendance/{sessionId}/check-in` | 501 미구현 |
@@ -38,7 +38,19 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 
 `src/api/apiClient.js`는 공통 요청 함수입니다. 개발 모드의 시간표 화면은 학생 `20232656`의 2026년 2학기 데이터를 조회해 강좌별 슬롯으로 변환합니다. 이 연결은 로그인 기능이 아닌 개발용 예시이며 프로덕션 빌드에서는 비활성화됩니다. 로그인, 권한, 출석 판정·저장, 게시글과 알림은 아직 구현하지 않았습니다.
 
-`PasswordService.hashPassword`, `matchesPassword`는 BCrypt로 학생 비밀번호를 해시하고 검증합니다. `users.password_hash`에 해시를 저장하며 테스트 계정의 `UNUSABLE` 값은 로그인할 수 없는 자리 표시자입니다. MySQL 접속 비밀번호는 서버가 DB에 접속할 때 원본이 필요하므로 해시로 대체할 수 없으며 `.env`와 환경 변수로 관리합니다. 로그인 토큰 발급과 검증을 구현하기 전에는 `/api/me/timetable`이 501을 반환합니다. 인증 구현 시 `Authorization: Bearer <accessToken>`을 검증한 뒤 토큰의 사용자 ID로 본인 수강 정보만 조회해야 합니다.
+`PasswordService.hashPassword`, `matchesPassword`는 BCrypt로 학생 비밀번호를 해시하고 검증합니다. `users.password_hash`에 해시를 저장하며 `UNUSABLE` 값은 로그인할 수 없는 자리 표시자입니다. MySQL 접속 비밀번호는 서버가 DB에 접속할 때 원본이 필요하므로 해시로 대체할 수 없으며 `.env`와 환경 변수로 관리합니다.
+
+### 로그인 토큰 (JWT)
+
+- 로그인에 성공하면 서버가 HS256으로 서명한 토큰을 발급합니다. 토큰에는 사용자 ID(`sub`), 학번(`studentNo`), 만료 시각(`exp`)이 들어 있습니다.
+- 서명 키는 `.env`의 `JWT_SECRET`(32자 이상)입니다. 비워 두면 서버를 켤 때마다 임시 키가 만들어져 재시작 후 다시 로그인해야 합니다. 예: `openssl rand -hex 32`
+- 유효기간은 `JWT_EXPIRES_IN_SECONDS`(기본 2592000초 = 30일)입니다. 한 번 로그인하면 자동 로그인 상태가 유지됩니다.
+- 인증이 필요한 API는 `Authorization: Bearer <accessToken>`을 보냅니다. 서버 코드에서는 `CurrentUser.require()`로 로그인한 사용자 ID를 얻고, 토큰이 없거나 잘못되면 401을 반환합니다.
+- 현재 토큰을 쓰는 API: `GET /api/me`, Q&A 작성·내 문의·첨부·삭제(토큰이 없으면 dev 프로필에서만 `X-Dev-Student-No` 사용). `/api/me/timetable`, `/api/me/attendance`, 출석 체크는 아직 501이며, 개발 서버(Vite)에서는 이 경우 학번으로 예시 데이터 API를 대신 불러옵니다.
+
+### 로컬 테스트 계정
+
+`db-updates/006_demo_student_passwords.sql`을 적용하면 예시 학생 4명(20232656, 20221149, 20222267, 20221883, 모두 학부)의 비밀번호가 `bu2026test`로 설정됩니다. 로컬 개발 전용이며 실제 서비스 계정에 쓰지 않습니다.
 
 실제 서비스 API의 요청·응답 필드는 `ApiContracts.java`의 camelCase를 따릅니다. 예를 들어 시간표는 `offeringId`, `courseCode`, `sectionCode`, `slots`를 반환하며 각 `slots`에 `weekday`, `startTime`, `endTime`, `room`을 담습니다. 게시글 작성은 `{ "postType": "QUESTION", "title": "...", "body": "...", "anonymous": false }`를 사용합니다. 설정 변경은 `{ "pushEnabled": true }`를 사용합니다. 개발용 시간표 API의 snake_case 응답은 별도이며 정식 API 계약과 다릅니다. 정식 경로는 모두 구현 전으로 501을 반환하고 인증 보호가 아직 적용되지 않았습니다.
 
