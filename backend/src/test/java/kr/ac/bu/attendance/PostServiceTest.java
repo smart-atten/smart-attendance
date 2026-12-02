@@ -37,7 +37,7 @@ class PostServiceTest {
         attachmentStorage = new PostAttachmentStorage(tempDir.toString());
         environment = new MockEnvironment();
         environment.setActiveProfiles("dev");
-        postService = new PostService(postRepository, studentRepository, attachmentStorage, environment);
+        postService = new PostService(postRepository, studentRepository, attachmentStorage, environment, noTokenUser());
     }
 
     @Test
@@ -156,7 +156,7 @@ class PostServiceTest {
 
         MockEnvironment prodEnv = new MockEnvironment();
         prodEnv.setActiveProfiles("prod");
-        PostService prodService = new PostService(postRepository, studentRepository, attachmentStorage, prodEnv);
+        PostService prodService = new PostService(postRepository, studentRepository, attachmentStorage, prodEnv, noTokenUser());
         ResponseStatusException unauthorized = assertThrows(
             ResponseStatusException.class,
             () -> prodService.createPost("20221149", new ApiContracts.CreatePostRequest("QUESTION", "제목", "내용", false))
@@ -220,5 +220,10 @@ class PostServiceTest {
             () -> postService.addAttachments("20221149", 20L, List.of(validPng))
         );
         assertEquals(HttpStatus.FORBIDDEN, forbidden.getStatusCode());
+    }
+
+    private static kr.ac.bu.attendance.auth.CurrentUser noTokenUser() {
+        return new kr.ac.bu.attendance.auth.CurrentUser(
+            new kr.ac.bu.attendance.auth.JwtTokenService("test-secret-test-secret-test-secret", 3600));
     }
 }

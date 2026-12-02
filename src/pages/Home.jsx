@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  checkIn,
-  getDemoAttendance,
-  getDemoTimetable,
-  getMyAttendance,
-  getMyTimetable,
-} from '../api/apiClient.js';
+import * as api from '../api/apiClient.js';
 import { useAuth } from '../auth/useAuth.js';
-import { toCourseSchedule, toSessionAttendance } from '../domain/apiMappers.js';
 import { ATTENDANCE_STATUS, ATTENDANCE_STATUS_UI } from '../domain/attendance.js';
 import { DELIVERY_TYPE } from '../domain/timetable.js';
-import { groupTimetableRows } from '../domain/timetableMapper.js';
+import { loadStudentAttendance, loadStudentTimetable } from '../domain/timetableRequests.js';
 
 const WEEKDAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
@@ -37,20 +30,12 @@ function currentTerm(d) {
 
 async function loadDashboard(session, today) {
   const { year, term } = currentTerm(today);
-  const isDev = session.mode === 'dev';
-  const [attendance, timetable] = await Promise.allSettled(
-    isDev
-      ? [getDemoAttendance(session.studentNo), getDemoTimetable(session.studentNo, year, term)]
-      : [getMyAttendance(session.accessToken), getMyTimetable(session.accessToken, year, term)],
-  );
+  const [attendance, timetable] = await Promise.allSettled([
+    loadStudentAttendance(session, api),
+    loadStudentTimetable(session, year, term, api),
+  ]);
   if (attendance.status === 'rejected') throw attendance.reason;
-  const courses =
-    timetable.status === 'fulfilled'
-      ? isDev
-        ? groupTimetableRows(timetable.value)
-        : timetable.value.map(toCourseSchedule)
-      : [];
-  return { sessions: attendance.value.map(toSessionAttendance), courses };
+  return { sessions: attendance.value, courses: timetable.status === 'fulfilled' ? timetable.value : [] };
 }
 
 /**
@@ -232,7 +217,7 @@ export default function Home() {
 
       setChecking(true);
       try {
-        const result = await checkIn(auth.accessToken, session.session_id);
+        const result = await api.checkIn(auth.accessToken, session.session_id);
         setData((prev) => ({
           ...prev,
           sessions: prev.sessions.map((s) => (s.session_id === session.session_id ? { ...s, status: result.status } : s)),

@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import kr.ac.bu.attendance.auth.CurrentUser;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.core.io.Resource;
@@ -29,17 +30,20 @@ class PostService {
     private final StudentDataRepository studentRepository;
     private final PostAttachmentStorage attachmentStorage;
     private final Environment environment;
+    private final CurrentUser currentUser;
 
     PostService(
         PostRepository postRepository,
         StudentDataRepository studentRepository,
         PostAttachmentStorage attachmentStorage,
-        Environment environment
+        Environment environment,
+        CurrentUser currentUser
     ) {
         this.postRepository = postRepository;
         this.studentRepository = studentRepository;
         this.attachmentStorage = attachmentStorage;
         this.environment = environment;
+        this.currentUser = currentUser;
     }
 
     record AttachmentDownload(String originalName, String mimeType, Resource resource) {}
@@ -147,6 +151,9 @@ class PostService {
     }
 
     private long resolveAuthorId(String devStudentNo) {
+        // 로그인 토큰이 있으면 토큰의 사용자를 쓰고, 없을 때만 개발 모드 학번 헤더를 봅니다.
+        var tokenUser = currentUser.find();
+        if (tokenUser.isPresent()) return tokenUser.get().userId();
         if (!environment.acceptsProfiles(Profiles.of("dev"))) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
