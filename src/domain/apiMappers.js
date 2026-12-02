@@ -27,6 +27,7 @@ export function toSessionAttendance(row) {
     ends_at: pick(row, 'ends_at', 'endsAt'),
     checkin_open_at: pick(row, 'checkin_open_at', 'checkinOpenAt'),
     checkin_close_at: pick(row, 'checkin_close_at', 'checkinCloseAt'),
+    checked_in_at: pick(row, 'checked_in_at', 'checkedInAt') ?? null,
     status: row.status ?? null,
   };
 }

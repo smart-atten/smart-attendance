@@ -1,30 +1,39 @@
 import { useEffect, useState } from "react";
-import { getDemoStudent, getDemoTimetable } from "../api/apiClient.js";
-import { groupTimetableRows } from "../domain/timetableMapper.js";
+import * as api from "../api/apiClient.js";
+import { useAuth } from "../auth/useAuth.js";
+import { loadStudentTimetable, loadStudentAttendance } from "../domain/timetableRequests.js";
 import Timetable from "./Timetable.jsx";
 
 export default function TimetablePage() {
-  const [result, setResult] = useState({ state: "loading", courses: [] });
+  const { session, user, handleApiError } = useAuth();
+  const [result, setResult] = useState({ state: "loading", courses: [], attendance: [] });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!session || !user) return;
     let active = true;
-    const studentNo = import.meta.env.VITE_DEV_STUDENT_NO || "20232656";
-    Promise.all([getDemoStudent(studentNo), getDemoTimetable(studentNo, 2026, "2")])
-      .then(([student, rows]) => {
-        if (active) setResult({ state: "ready", student, courses: groupTimetableRows(rows) });
+    Promise.allSettled([
+      loadStudentTimetable(session, 2026, "2", api),
+      loadStudentAttendance(session, api),
+    ])
+      .then(([timetable, attendance]) => {
+        if (!active) return;
+        if (timetable.status === "rejected") {
+          handleApiError(timetable.reason);
+          setResult({ state: "error", session });
+          return;
+        }
+        if (attendance.status === "rejected") handleApiError(attendance.reason);
+        setResult({
+          state: "ready", session, courses: timetable.value,
+          attendance: attendance.status === "fulfilled" ? attendance.value : [],
+          attendanceError: attendance.status === "rejected",
+        });
       })
-      .catch(() => {
-        if (active) setResult({ state: "error", courses: [] });
-      });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, session, user, handleApiError]);
 
-  if (!import.meta.env.DEV) {
-    return <p className="p-6">시간표 조회 기능을 준비 중입니다.</p>;
-  }
-  if (result.state === "loading") {
+  if (!session || !user || result.state === "loading" || result.session !== session) {
     return <p className="p-6" role="status">시간표를 불러오는 중입니다.</p>;
   }
   if (result.state === "error") {
@@ -38,5 +47,5 @@ export default function TimetablePage() {
       </div>
     );
   }
-  return <Timetable courses={result.courses} student={result.student} />;
+  return <Timetable courses={result.courses} student={user} attendance={result.attendance} attendanceError={result.attendanceError} onRefresh={() => setAttempt((value) => value + 1)} />;
 }

@@ -42,5 +42,6 @@ export const ATTENDANCE_STATUS_UI = {
  * @property {string} ends_at
  * @property {string} checkin_open_at
  * @property {string} checkin_close_at
+ * @property {string | null} checked_in_at
  * @property {AttendanceStatus | null} status
  */

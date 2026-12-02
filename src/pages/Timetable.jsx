@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { DELIVERY_TYPE, WEEKDAY, WEEKDAY_LABELS } from "../domain/timetable.js";
 import { layoutDay, timetableRange } from "../domain/timetableScale.js";
+import AttendanceDetail from "../components/attendance/AttendanceDetail.jsx";
 
 const weekdays = [
   WEEKDAY.MONDAY,
@@ -119,8 +120,8 @@ function WeeklyTimetable({ courses }) {
   );
 
   return (
-    <div className="bg-[#141414] p-2 text-white">
-      <div className="overflow-hidden rounded-xl border border-[#333]">
+    <div className="bg-white p-2 text-gray-800">
+      <div className="overflow-hidden rounded-xl border border-gray-200">
           <div className="overflow-x-auto">
             <div
               className="grid"
@@ -128,13 +129,13 @@ function WeeklyTimetable({ courses }) {
                 gridTemplateColumns: `3rem repeat(${days.length}, minmax(3rem, 1fr))`,
               }}
             >
-              <div className="border-b border-r border-[#333]">
-                <div className="border-b border-[#333] py-2 text-center text-xs text-gray-300">
+              <div className="border-b border-r border-gray-200">
+                <div className="border-b border-gray-200 py-2 text-center text-xs text-gray-600">
                   시간
                 </div>
                 <div className="relative" style={{ height }}>
                   {hours.map((minutes) => (
-                    <span key={minutes} className="absolute left-0 right-0 text-center text-[11px] text-gray-300"
+                    <span key={minutes} className="absolute left-0 right-0 text-center text-[11px] text-gray-600"
                       style={{ top: ((minutes - start) / 60) * pixelsPerHour, transform: minutes === end ? 'translateY(-100%)' : 'none' }}>
                       {String(Math.floor(minutes / 60)).padStart(2, '0')}:00
                     </span>
@@ -145,23 +146,23 @@ function WeeklyTimetable({ courses }) {
               {days.map((day) => (
                 <div
                   key={day}
-                  className="min-w-0 border-r border-[#333] last:border-r-0"
+                  className="min-w-0 border-r border-gray-200 last:border-r-0"
                 >
-                  <div className="border-b border-[#333] py-2 text-center text-xs text-gray-300">
+                  <div className="border-b border-gray-200 py-2 text-center text-xs text-gray-600">
                     {WEEKDAY_LABELS[day]}
                   </div>
                   <div
                     className="relative"
                     style={{
                       height,
-                      backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 55px, #333 55px, #333 56px)',
+                      backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 55px, #e5e7eb 55px, #e5e7eb 56px)',
                     }}
                   >
                     {layoutDay(blocks.filter(({ slot }) => slot.weekday === day))
                       .map(({ course, slot, start: blockStart, end: blockEnd, lane, lanes }) => (
                         <div
                           key={`${course.offering_id}-${slot.slot_id}`}
-                          className="absolute overflow-auto break-words border border-[#141414] bg-[#244887] p-1 text-[11px] leading-tight"
+                          className="absolute overflow-auto break-words border border-white bg-[#244887] p-1 text-[11px] leading-tight text-white"
                           style={{
                             top: ((blockStart - start) / 60) * pixelsPerHour,
                             height: ((blockEnd - blockStart) / 60) * pixelsPerHour,
@@ -184,11 +185,11 @@ function WeeklyTimetable({ courses }) {
           </div>
 
         {coursesWithoutSlots.length > 0 && (
-          <ul className="divide-y divide-[#333]">
+          <ul className="divide-y divide-gray-200">
             {coursesWithoutSlots.map((course) => (
               <li
                 key={course.offering_id}
-                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-3 text-xs text-gray-300"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-3 text-xs text-gray-600"
               >
                 <span className="break-words">{courseLabel(course)}</span>
                 <span>{scheduleLabel(course)}</span>
@@ -201,7 +202,7 @@ function WeeklyTimetable({ courses }) {
   );
 }
 
-export default function Timetable({ courses = [], student }) {
+export default function Timetable({ courses = [], student, attendance = [], attendanceError = false, onRefresh }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("course");
   const selectedCourse = courses.find(
@@ -217,7 +218,19 @@ export default function Timetable({ courses = [], student }) {
   function showList() {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("course");
+    nextParams.delete("view");
     setSearchParams(nextParams, { replace: true });
+  }
+
+  function setAttendanceView(show) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (show) nextParams.set("view", "attendance");
+    else nextParams.delete("view");
+    setSearchParams(nextParams);
+  }
+
+  if (selectedCourse && searchParams.get("view") === "attendance") {
+    return <AttendanceDetail course={selectedCourse} records={attendance} hasError={attendanceError} onBack={() => setAttendanceView(false)} onRefresh={onRefresh} />;
   }
 
   return (
@@ -238,6 +251,10 @@ export default function Timetable({ courses = [], student }) {
                 .join(" · ")}
             </p>
           </div>
+
+          <button type="button" onClick={() => setAttendanceView(true)} className="w-full border-b border-[#e5e8ef] bg-white px-4 py-3 text-sm font-semibold text-[#0b42a4]">
+            출결 내역 보기
+          </button>
 
           <button
             type="button"

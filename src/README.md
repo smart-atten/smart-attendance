@@ -24,10 +24,13 @@ React 애플리케이션은 저장소 루트의 `src/`에 있습니다. 별도�
 │   ├── 📄 token.js — 토큰 저장·만료 확인 · 유다연
 │   └── 📄 useAuth.js — 로그인 정보 훅 · 유다연
 ├── 📁 assets/
+│   ├── 📁 attendance/ — 출결 상세 아이콘 · 이은아
 │   ├── 📄 hero.png
 │   ├── 📄 react.svg
 │   └── 📄 vite.svg
 ├── 📁 components/
+│   ├── 📁 attendance/
+│   │   └── 📄 AttendanceDetail.jsx — 출결 상세 화면 · 이은아
 │   └── 📄 Navbar.jsx — 공통 메뉴 · 유다연
 ├── 📁 domain/
 │   ├── 📄 apiMappers.js — API 응답 → 도메인 규격 변환 · 유다연
@@ -36,6 +39,7 @@ React 애플리케이션은 저장소 루트의 `src/`에 있습니다. 별도�
 │   ├── 📄 timetable.js
 │   ├── 📄 timetableMapper.js — 시간표 데이터 변환 · 이은아
 │   ├── 📄 timetableScale.js — 시간표 시간축 · 이은아
+│   ├── 📄 timetableRequests.js — 시간표·출결 요청 · 이은아
 │   └── 📄 user.js
 ├── 📁 pages/
 │   ├── 📄 Home.jsx — 홈 · 유다연
@@ -60,16 +64,16 @@ React 애플리케이션은 저장소 루트의 `src/`에 있습니다. 별도�
 | 담당 | 화면 | 확인할 연결 파일 |
 |---|---|---|
 | 유다연 | `pages/Home.jsx` | `components/Navbar.jsx`, `domain/`, `api/apiClient.js` |
-| 이은아 | `pages/TimetablePage.jsx`, `pages/Timetable.jsx` | `domain/timetableMapper.js`, `domain/timetableScale.js`, `api/apiClient.js` |
+| 이은아 | `pages/TimetablePage.jsx`, `pages/Timetable.jsx` | `components/attendance/AttendanceDetail.jsx`, `domain/timetableRequests.js`, `domain/timetableMapper.js`, `domain/timetableScale.js`, `api/apiClient.js` |
 | 김건우 | `pages/QnA.jsx` | `domain/post.js`, `api/apiClient.js` |
 | 박지연 | `pages/Notice.jsx`, `pages/Settings.jsx`, `pages/More.jsx` | `domain/post.js`, `domain/user.js`, `api/apiClient.js` |
 
 ```text
-App.jsx → TimetablePage.jsx → apiClient.js → 개발용 학생·시간표 API → MySQL
-                             ↓
-                     timetableMapper.js → Timetable.jsx
+App.jsx → TimetablePage.jsx → timetableRequests.js → apiClient.js → 시간표·출결 API → MySQL
+                     ↓
+             Timetable.jsx → AttendanceDetail.jsx
 ```
 
-현재 시간표는 개발 모드에서 기본 학번 `20232656`을 사용하며 `.env.local`의 `VITE_DEV_STUDENT_NO`로 변경할 수 있습니다. 로그인 사용자 정보와 정식 시간표 API는 미연결입니다. 나머지 페이지도 경로와 기본 화면 위주이며 세부 기능 구현이 필요합니다.
+시간표는 로그인 상태에 따라 개발용 학생 API 또는 토큰을 사용하는 정식 API를 호출합니다. 현재 정식 로그인과 토큰 검증, 정식 시간표·출결 API의 서버 구현이 필요합니다. 개발용 시간표는 2026년 2학기를 조회합니다.
 
 로그인 구현 후에는 공통 API 함수에 토큰을 전달하고, 서버가 검증한 학생의 수강 강좌와 출결만 반환하도록 연결합니다. 개발용 API는 snake_case 행을, 정식 API 계약은 `ApiContracts.java`의 camelCase 구조를 사용하므로 연결 시 형식에 맞춰야 합니다.

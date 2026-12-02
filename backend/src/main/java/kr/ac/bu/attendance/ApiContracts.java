@@ -15,7 +15,7 @@ public final class ApiContracts {
                          String deliveryType, List<TimeSlot> slots) {}
     public record Attendance(String sessionId, String offeringId, String courseName, LocalDate sessionDate,
                              int weekNo, OffsetDateTime startsAt, OffsetDateTime endsAt,
-                             OffsetDateTime checkinOpenAt, OffsetDateTime checkinCloseAt, String status) {}
+                             OffsetDateTime checkinOpenAt, OffsetDateTime checkinCloseAt, OffsetDateTime checkedInAt, String status) {}
     public record CheckInResult(String sessionId, String status, OffsetDateTime checkedAt) {}
     public record Post(String postId, String postType, String title, String body, String authorDisplayName,
                        boolean anonymous, boolean faq, String answerBody, OffsetDateTime answeredAt,
