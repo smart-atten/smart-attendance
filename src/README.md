@@ -40,6 +40,8 @@ React 애플리케이션은 저장소 루트의 `src/`에 있습니다. 별도�
 │   ├── 📄 timetableMapper.js — 시간표 데이터 변환 · 이은아
 │   ├── 📄 timetableScale.js — 시간표 시간축 · 이은아
 │   ├── 📄 timetableRequests.js — 시간표·출결 요청 · 이은아
+│   ├── 📄 timetableSelection.js — 선택한 수업 시간 확인 · 이은아
+│   ├── 📄 todaySchedule.js — 학기와 오늘 강의 계산
 │   └── 📄 user.js
 ├── 📁 pages/
 │   ├── 📄 Home.jsx — 홈 · 유다연
@@ -74,6 +76,6 @@ App.jsx → TimetablePage.jsx → timetableRequests.js → apiClient.js → 시�
              Timetable.jsx → AttendanceDetail.jsx
 ```
 
-시간표는 로그인 상태에 따라 개발용 학생 API 또는 토큰을 사용하는 정식 API를 호출합니다. 현재 정식 로그인과 토큰 검증, 정식 시간표·출결 API의 서버 구현이 필요합니다. 개발용 시간표는 2026년 2학기를 조회합니다.
+시간표는 로그인 상태에 따라 개발용 학생 API 또는 토큰을 사용하는 정식 API를 호출합니다. 현재 날짜의 학기 시간표를 조회합니다. 로그인 토큰으로 해당 학생의 시간표와 출결을 조회합니다. 출석 체크 기능은 구현이 필요합니다.
 
 로그인 구현 후에는 공통 API 함수에 토큰을 전달하고, 서버가 검증한 학생의 수강 강좌와 출결만 반환하도록 연결합니다. 개발용 API는 snake_case 행을, 정식 API 계약은 `ApiContracts.java`의 camelCase 구조를 사용하므로 연결 시 형식에 맞춰야 합니다.

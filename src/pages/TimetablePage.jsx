@@ -3,6 +3,7 @@ import * as api from "../api/apiClient.js";
 import { useAuth } from "../auth/useAuth.js";
 import { loadStudentTimetable, loadStudentAttendance } from "../domain/timetableRequests.js";
 import Timetable from "./Timetable.jsx";
+import { currentTerm } from "../domain/todaySchedule.js";
 
 export default function TimetablePage() {
   const { session, user, handleApiError } = useAuth();
@@ -12,8 +13,9 @@ export default function TimetablePage() {
   useEffect(() => {
     if (!session || !user) return;
     let active = true;
+    const { year, term } = currentTerm(new Date());
     Promise.allSettled([
-      loadStudentTimetable(session, 2026, "2", api),
+      loadStudentTimetable(session, year, term, api),
       loadStudentAttendance(session, api),
     ])
       .then(([timetable, attendance]) => {
