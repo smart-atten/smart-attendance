@@ -12,6 +12,13 @@ const weekdays = [
   WEEKDAY.FRIDAY,
 ];
 
+const courseColors = [
+  { background: '#3674B5', text: '#ffffff' },
+  { background: '#578FCA', text: '#111827' },
+  { background: '#F5F0CD', text: '#111827' },
+  { background: '#FADA7A', text: '#111827' },
+];
+
 function formatTime(time) {
   return time.slice(0, 5);
 }
@@ -52,59 +59,10 @@ function scheduleLabel(course) {
     .join(" / ");
 }
 
-function CourseList({ courses, onSelect }) {
-  if (courses.length === 0) {
-    return (
-      <p className="bg-white px-4 py-10 text-center text-sm text-gray-600">
-        표시할 시간표가 없어요.
-      </p>
-    );
-  }
-
-  return (
-    <ul className="divide-y divide-[#e5e8ef] border-y border-[#e5e8ef] bg-white">
-      {courses.map((course) => {
-        const rooms = [
-          ...new Set(course.slots.map((slot) => slot.room).filter(Boolean)),
-        ];
-
-        return (
-          <li key={course.offering_id}>
-            <button
-              type="button"
-              onClick={() => onSelect(course.offering_id)}
-              className="flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700"
-            >
-              <span className="min-w-0 flex-1 break-words">
-                <span className="block text-sm font-bold">
-                  {courseLabel(course)}
-                </span>
-                {rooms.length > 0 && (
-                  <span className="mt-1 block text-xs text-gray-600">
-                    {rooms.join(", ")}
-                  </span>
-                )}
-              </span>
-
-              <span className="max-w-full break-words text-right text-xs">
-                {course.instructor_name && (
-                  <span className="block text-gray-600">
-                    {course.instructor_name}
-                  </span>
-                )}
-                <span className="mt-1 block font-semibold">
-                  {scheduleLabel(course)}
-                </span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+function WeeklyTimetable({ courses, onSelect }) {
+  const colorByCourse = new Map(
+    courses.map((course, index) => [course.offering_id, courseColors[index % courseColors.length]]),
   );
-}
-
-function WeeklyTimetable({ courses }) {
   const blocks = courses.flatMap((course) =>
     course.slots.map((slot) => ({ course, slot })),
   );
@@ -160,10 +118,15 @@ function WeeklyTimetable({ courses }) {
                   >
                     {layoutDay(blocks.filter(({ slot }) => slot.weekday === day))
                       .map(({ course, slot, start: blockStart, end: blockEnd, lane, lanes }) => (
-                        <div
+                        <button
+                          type="button"
                           key={`${course.offering_id}-${slot.slot_id}`}
-                          className="absolute overflow-auto break-words border border-white bg-[#244887] p-1 text-[11px] leading-tight text-white"
+                          onClick={() => onSelect(course.offering_id, slot.slot_id)}
+                          aria-label={`${courseLabel(course)} ${WEEKDAY_LABELS[slot.weekday]} ${formatTime(slot.start_time)} 출결 내역 보기`}
+                          className="absolute overflow-auto break-words border border-white p-1 text-left text-[11px] leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                           style={{
+                            backgroundColor: colorByCourse.get(course.offering_id).background,
+                            color: colorByCourse.get(course.offering_id).text,
                             top: ((blockStart - start) / 60) * pixelsPerHour,
                             height: ((blockEnd - blockStart) / 60) * pixelsPerHour,
                             left: `${(lane / lanes) * 100}%`,
@@ -176,7 +139,7 @@ function WeeklyTimetable({ courses }) {
                           {slot.room && (
                             <span className="mt-1 block">{slot.room}</span>
                           )}
-                        </div>
+                        </button>
                       ))}
                   </div>
                 </div>
@@ -191,8 +154,10 @@ function WeeklyTimetable({ courses }) {
                 key={course.offering_id}
                 className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-3 text-xs text-gray-600"
               >
-                <span className="break-words">{courseLabel(course)}</span>
-                <span>{scheduleLabel(course)}</span>
+                <button type="button" onClick={() => onSelect(course.offering_id)} className="w-full text-left">
+                  <span className="block break-words font-semibold">{courseLabel(course)}</span>
+                  <span>{scheduleLabel(course)}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -209,71 +174,32 @@ export default function Timetable({ courses = [], student, attendance = [], atte
     (course) => course.offering_id === selectedId,
   );
 
-  function selectCourse(offeringId) {
+  function selectCourse(offeringId, slotId) {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set("course", offeringId);
+    nextParams.set("view", "attendance");
+    if (slotId != null) nextParams.set("slot", slotId);
+    else nextParams.delete("slot");
     setSearchParams(nextParams);
   }
 
-  function showList() {
+  function showTimetable() {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("course");
     nextParams.delete("view");
-    setSearchParams(nextParams, { replace: true });
-  }
-
-  function setAttendanceView(show) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (show) nextParams.set("view", "attendance");
-    else nextParams.delete("view");
+    nextParams.delete("slot");
     setSearchParams(nextParams);
   }
 
   if (selectedCourse && searchParams.get("view") === "attendance") {
-    return <AttendanceDetail course={selectedCourse} records={attendance} hasError={attendanceError} onBack={() => setAttendanceView(false)} onRefresh={onRefresh} />;
+    return <AttendanceDetail course={selectedCourse} selectedSlotId={searchParams.get("slot")} records={attendance} hasError={attendanceError} onBack={showTimetable} onRefresh={onRefresh} />;
   }
 
   return (
     <section className="w-full min-w-0 bg-[#f3f5f9]">
-      {selectedCourse ? (
-        <>
-          <WeeklyTimetable courses={courses} />
-
-          {student && <StudentInfo student={student} />}
-
-          <div className="border-y border-[#e5e8ef] bg-white px-4 py-4 text-center">
-            <h1 className="break-words text-[15px] font-bold">
-              {courseLabel(selectedCourse)}
-            </h1>
-            <p className="mt-1 text-xs text-gray-600">
-              {[selectedCourse.instructor_name, scheduleLabel(selectedCourse)]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-
-          <button type="button" onClick={() => setAttendanceView(true)} className="w-full border-b border-[#e5e8ef] bg-white px-4 py-3 text-sm font-semibold text-[#0b42a4]">
-            출결 내역 보기
-          </button>
-
-          <button
-            type="button"
-            onClick={showList}
-            className="w-full bg-[#0b42a4] px-4 py-3 text-sm font-bold text-white hover:bg-[#0c318f]"
-          >
-            ← 요일별 강의 목록
-          </button>
-        </>
-      ) : (
-        <>
-          {student && <StudentInfo student={student} />}
-
-          <h2 className="bg-[#0b42a4] px-4 py-2.5 text-center text-sm font-bold text-white">
-            요일별 강의 시간표
-          </h2>
-          <CourseList courses={courses} onSelect={selectCourse} />
-        </>
-      )}
+      {student && <StudentInfo student={student} />}
+      <WeeklyTimetable courses={courses} onSelect={selectCourse} />
+      {courses.length === 0 && <p className="bg-white px-4 py-6 text-center text-sm text-gray-600">등록된 강의가 없어요.</p>}
     </section>
   );
 }

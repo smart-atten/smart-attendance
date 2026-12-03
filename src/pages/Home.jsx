@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as api from '../api/apiClient.js';
 import { useAuth } from '../auth/useAuth.js';
 import { ATTENDANCE_STATUS, ATTENDANCE_STATUS_UI } from '../domain/attendance.js';
-import { DELIVERY_TYPE } from '../domain/timetable.js';
 import { loadStudentAttendance, loadStudentTimetable } from '../domain/timetableRequests.js';
+import { buildTodayItems, currentTerm, toDateKey, toHHMM, timeOf } from '../domain/todaySchedule.js';
 
 const WEEKDAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
@@ -16,18 +16,6 @@ function maskDisplayName(name) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const toDateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const toHHMM = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const timeOf = (iso) => (iso ? toHHMM(new Date(iso)) : '');
-const isoWeekday = (d) => (d.getDay() === 0 ? 7 : d.getDay());
-
-// 3~8월은 1학기, 9~2월은 2학기 (1·2월은 전년도 2학기)
-function currentTerm(d) {
-  const month = d.getMonth() + 1;
-  if (month >= 3 && month <= 8) return { year: d.getFullYear(), term: '1' };
-  return { year: month <= 2 ? d.getFullYear() - 1 : d.getFullYear(), term: '2' };
-}
-
 async function loadDashboard(session, today) {
   const { year, term } = currentTerm(today);
   const [attendance, timetable] = await Promise.allSettled([
@@ -36,43 +24,6 @@ async function loadDashboard(session, today) {
   ]);
   if (attendance.status === 'rejected') throw attendance.reason;
   return { sessions: attendance.value, courses: timetable.status === 'fulfilled' ? timetable.value : [] };
-}
-
-/**
- * 오늘의 강의 목록: 출결 회차(class_sessions) + 회차 미등록 시간표 슬롯을 합쳐 시작 시각순으로 정렬합니다.
- */
-function buildTodayItems(sessions, courses, today) {
-  const todayKey = toDateKey(today);
-  const weekday = isoWeekday(today);
-  const courseById = new Map(courses.map((c) => [c.offering_id, c]));
-  const items = [];
-
-  for (const s of sessions.filter((s) => s.session_date === todayKey)) {
-    const course = courseById.get(s.offering_id);
-    if (course?.delivery_type === DELIVERY_TYPE.CYBER) continue; // 사이버 강의는 홈에서 제외
-    const start = timeOf(s.starts_at);
-    const slot =
-      course?.slots.find((sl) => sl.weekday === weekday && sl.start_time?.slice(0, 5) === start) ??
-      course?.slots.find((sl) => sl.weekday === weekday);
-    items.push({ key: `s-${s.session_id}`, session: s, course, course_name: s.course_name, room: slot?.room, start, end: timeOf(s.ends_at) });
-  }
-
-  const withSession = new Set(items.map((i) => i.session.offering_id));
-  for (const course of courses) {
-    if (course.delivery_type === DELIVERY_TYPE.CYBER || withSession.has(course.offering_id)) continue;
-    for (const slot of course.slots.filter((sl) => sl.weekday === weekday)) {
-      items.push({
-        key: `c-${course.offering_id}-${slot.slot_id}`,
-        session: null,
-        course,
-        course_name: course.course_name,
-        room: slot.room,
-        start: slot.start_time?.slice(0, 5) ?? '',
-        end: slot.end_time?.slice(0, 5) ?? '',
-      });
-    }
-  }
-  return items.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 const TOTAL_WEEKS = 15;
