@@ -40,7 +40,7 @@ CREATE TABLE attendance_records (
 );
 CREATE TABLE attendance_events (
  event_id BIGINT AUTO_INCREMENT PRIMARY KEY, attendance_id BIGINT NOT NULL, actor_user_id BIGINT,
- event_type VARCHAR(20) NOT NULL CONSTRAINT ck_attendance_events_type CHECK (event_type IN ('CHECKIN_ATTEMPT','STATUS_CHANGE')),
+ event_type VARCHAR(20) NOT NULL CONSTRAINT ck_attendance_events_type CHECK (event_type IN ('CHECKIN_ATTEMPT','STATUS_CHANGE','MID_CHECK','EXIT_CHECK','AUTH_REQUEST')),
  outcome VARCHAR(10) NOT NULL CONSTRAINT ck_attendance_events_outcome CHECK (outcome IN ('SUCCESS','FAILED')), previous_status VARCHAR(12), new_status VARCHAR(12),
  device_info VARCHAR(255), reason VARCHAR(255), occurred_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
  FOREIGN KEY (attendance_id) REFERENCES attendance_records(attendance_id), FOREIGN KEY (actor_user_id) REFERENCES users(user_id)

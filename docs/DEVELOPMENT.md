@@ -33,7 +33,9 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 | `GET /api/me/terms` | 내가 수강한 학기 목록 `[{ "academicYear": 2026, "termCode": "2" }]` (최근 학기부터). 출결조회/시간표 상단 학기 선택(전학년 시간표)에 사용 |
 | `GET /api/dev/students/20232656/timetable?year=2026&term=2` | 개발용 DB 조회 예시. 인증이 없으므로 로컬 더미 데이터에만 사용합니다. 하나의 강좌에 시간 슬롯이 여럿이면 행도 여러 개입니다. |
 | `GET /api/me`, `/api/me/timetable`, `/api/me/attendance` | 로그인 토큰으로 현재 학생의 정보·시간표·출결 조회 |
-| `POST /api/attendance/{sessionId}/check-in` | 501 미구현 |
+| `POST /api/attendance/{sessionId}/check-in` | 출석체크. 출석 가능 시간(`checkin_open_at`~`checkin_close_at`)에만 가능하며 시작 10분 이후면 `LATE`. 응답 `{ "sessionId", "status", "checkedAt" }`. 시간 밖·중복은 409(실패 시도도 이력에 기록), 수강하지 않는 회차는 404 |
+| `POST /api/attendance/{sessionId}/checks` | 요청 `{ "type": "MID" \| "EXIT" \| "AUTH" }`. 중간체크(출석 후 수업 시작~종료), 퇴실체크(출석 후 시작~종료 10분 후), 인증출석 요청(지각·결석 회차만, 출결 상태는 바꾸지 않음). 중복·조건 불충족은 409 |
+| `GET /api/me/attendance-checks` | 내 회차별 중간·퇴실·인증출석 기록 `[{ "sessionId", "type", "checkedAt" }]` |
 | `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts` | 501 미구현 |
 | `GET /api/notifications`, `PATCH /api/me/settings` | 501 미구현 |
 
@@ -47,7 +49,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 - 서명 키는 `.env`의 `JWT_SECRET`(32자 이상)입니다. 비워 두면 서버를 켤 때마다 임시 키가 만들어져 재시작 후 다시 로그인해야 합니다. 예: `openssl rand -hex 32`
 - 유효기간은 `JWT_EXPIRES_IN_SECONDS`(기본 2592000초 = 30일)입니다. 한 번 로그인하면 자동 로그인 상태가 유지됩니다.
 - 인증이 필요한 API는 `Authorization: Bearer <accessToken>`을 보냅니다. 서버 코드에서는 `CurrentUser.require()`로 로그인한 사용자 ID를 얻고, 토큰이 없거나 잘못되면 401을 반환합니다.
-- 현재 토큰을 쓰는 API: `GET /api/me`, Q&A 작성·내 문의·첨부·삭제(토큰이 없으면 dev 프로필에서만 `X-Dev-Student-No` 사용). `/api/me/timetable`, `/api/me/attendance`는 로그인한 학생의 데이터를 조회합니다. 출석 체크는 아직 501입니다.
+- 현재 토큰을 쓰는 API: `GET /api/me`, Q&A 작성·내 문의·첨부·삭제(토큰이 없으면 dev 프로필에서만 `X-Dev-Student-No` 사용). `/api/me/timetable`, `/api/me/attendance`, 출석·중간·퇴실·인증출석 체크도 로그인한 학생 기준으로 동작합니다.
 
 ### 로컬 테스트 계정
 
