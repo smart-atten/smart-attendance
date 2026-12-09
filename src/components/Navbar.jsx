@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth.js';
 import { ROLE_LABELS } from '../domain/user.js';
+import { currentTerm } from '../domain/todaySchedule.js';
+import TermSheet from './TermSheet.jsx';
 
 // 슬라이드 메뉴 5개 + 하단 톱니바퀴(환경설정)
 // COR-001: Pop Quiz, Clicker, TTS, 특강출결조회, 위젯은 포함하지 않음
@@ -29,6 +31,23 @@ export default function Navbar() {
   const { user, isDevSession, logout } = useAuth();
   const close = () => setIsOpen(false);
 
+  // 출결조회/시간표 화면에서만 상단 오른쪽에 학기 선택(전학년 시간표) 버튼을 보여 줍니다.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [termSheetOpen, setTermSheetOpen] = useState(false);
+  const showTermButton = pathname === '/timetable';
+  const [fallbackTerm] = useState(() => currentTerm(new Date()));
+  const yearParam = searchParams.get('year');
+  const termParam = searchParams.get('term');
+  const selectedTerm = useMemo(
+    () => ({ year: Number(yearParam) || fallbackTerm.year, term: termParam || fallbackTerm.term }),
+    [yearParam, termParam, fallbackTerm],
+  );
+  const selectTerm = ({ year, term }) => {
+    setTermSheetOpen(false);
+    // 학기를 바꾸면 열려 있던 과목 출결 상세는 닫습니다.
+    setSearchParams({ year: String(year), term });
+  };
+
   const handleLogout = () => {
     close();
     logout();
@@ -43,8 +62,20 @@ export default function Navbar() {
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <h1 className="flex-1 text-center text-base font-bold tracking-tight pr-7">{TITLES[pathname] ?? '스마트출결'}</h1>
+        <h1 className="flex-1 text-center text-base font-bold tracking-tight">{TITLES[pathname] ?? '스마트출결'}</h1>
+        {showTermButton ? (
+          <button onClick={() => setTermSheetOpen(true)} className="p-1 -mr-1" aria-label="학기 선택">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5" />
+            </svg>
+          </button>
+        ) : (
+          <span className="w-7" aria-hidden="true" />
+        )}
       </header>
+
+      {termSheetOpen && <TermSheet selected={selectedTerm} onSelect={selectTerm} onClose={() => setTermSheetOpen(false)} />}
 
       {isDevSession && (
         <p className="bg-amber-100 text-amber-800 text-[11px] font-medium text-center py-1">

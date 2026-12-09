@@ -63,6 +63,11 @@ export function getCurrentStudent(accessToken) {
   return apiRequest('/api/me', authorized(accessToken))
 }
 
+/** 내가 수강한 학기 목록 [{ academicYear, termCode }] (최근 학기부터) */
+export function getMyTerms(accessToken) {
+  return apiRequest('/api/me/terms', authorized(accessToken))
+}
+
 export function getMyAttendance(accessToken, offeringId) {
   const query = offeringId == null ? '' : `?${new URLSearchParams({ offeringId: String(offeringId) })}`
   return apiRequest(`/api/me/attendance${query}`, authorized(accessToken))
