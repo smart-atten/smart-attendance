@@ -72,6 +72,19 @@ export function checkIn(accessToken, sessionId) {
   return apiRequest(`/api/attendance/${encodeURIComponent(sessionId)}/check-in`, authorized(accessToken, { method: 'POST' }))
 }
 
+/** type: 'MID'(중간체크) | 'EXIT'(퇴실체크) | 'AUTH'(인증출석 요청) */
+export function recordAttendanceCheck(accessToken, sessionId, type) {
+  return apiRequest(`/api/attendance/${encodeURIComponent(sessionId)}/checks`, authorized(accessToken, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type }),
+  }))
+}
+
+export function getMyAttendanceChecks(accessToken) {
+  return apiRequest('/api/me/attendance-checks', authorized(accessToken))
+}
+
 export function getPosts(accessToken, filters = {}, { devStudentNo } = {}) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {

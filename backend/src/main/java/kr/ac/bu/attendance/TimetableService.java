@@ -90,5 +90,4 @@ class TimetableService {
     private static OffsetDateTime atSeoul(LocalDateTime value) {
         return value == null ? null : value.atZone(SEOUL).toOffsetDateTime();
     }
-    ApiContracts.CheckInResult checkIn(long sessionId) { throw PendingFeature.exception(); }
 }

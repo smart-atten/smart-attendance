@@ -18,19 +18,37 @@ function maskDisplayName(name) {
 const pad = (n) => String(n).padStart(2, '0');
 async function loadDashboard(session, today) {
   const { year, term } = currentTerm(today);
-  const [attendance, timetable] = await Promise.allSettled([
+  const [attendance, timetable, checks] = await Promise.allSettled([
     loadStudentAttendance(session, api),
     loadStudentTimetable(session, year, term, api),
+    session.accessToken ? api.getMyAttendanceChecks(session.accessToken) : Promise.resolve([]),
   ]);
   if (attendance.status === 'rejected') throw attendance.reason;
-  return { sessions: attendance.value, courses: timetable.status === 'fulfilled' ? timetable.value : [] };
+  return {
+    sessions: attendance.value,
+    courses: timetable.status === 'fulfilled' ? timetable.value : [],
+    checks: checks.status === 'fulfilled' ? toCheckMap(checks.value) : {},
+  };
+}
+
+// 서버의 중간·퇴실·인증출석 기록 → { [session_id]: { mid, exit, auth } }
+const CHECK_KEY_BY_TYPE = { MID: 'mid', EXIT: 'exit', AUTH: 'auth' };
+function toCheckMap(rows) {
+  const map = {};
+  for (const row of rows ?? []) {
+    const key = CHECK_KEY_BY_TYPE[row.type];
+    if (!key) continue;
+    const sessionId = String(row.sessionId ?? row.session_id);
+    map[sessionId] = { ...map[sessionId], [key]: true };
+  }
+  return map;
 }
 
 const TOTAL_WEEKS = 15;
 
-function inCheckinWindow(session, now) {
-  return new Date(session.checkin_open_at) <= now && now <= new Date(session.checkin_close_at);
-}
+// 시작 10분 후부터 지각 (서버 TimetableService.attendanceStatus와 같은 기준)
+const LATE_AFTER_MS = 10 * 60 * 1000;
+const lateFrom = (session) => new Date(new Date(session.starts_at).getTime() + LATE_AFTER_MS);
 
 // 목록 오른쪽 상태 아이콘: 출석전 회색 ✅ / 출석 초록 ✅ / 지각 노란 ✅ / 결석 빨간 ❌
 const STATUS_ICON = {
@@ -55,11 +73,12 @@ function StatusIcon({ status }) {
 }
 
 // 펼침 패널 버튼: 기본 회색, 출석체크·인증출석 성공 시 초록, 중간·퇴실체크 시 빨강
+// 인증출석은 지각·결석한 회차의 인증 요청을 서버에 기록합니다(출결 상태는 바뀌지 않음).
 const CHECK_BUTTONS = [
   { key: 'attend', label: '출석체크', color: 'green' },
-  { key: 'mid', label: '중간체크', color: 'red' },
-  { key: 'exit', label: '퇴실체크', color: 'red' },
-  { key: 'auth', label: '인증출석', color: 'green' },
+  { key: 'mid', label: '중간체크', color: 'red', type: 'MID' },
+  { key: 'exit', label: '퇴실체크', color: 'red', type: 'EXIT' },
+  { key: 'auth', label: '인증출석', color: 'green', type: 'AUTH' },
 ];
 
 const CHECK_STYLE = {
@@ -73,8 +92,8 @@ function CheckPanel({ item, marks, checking, onCheck }) {
   return (
     <div className="border-t border-gray-300">
       <div className="bg-[#555555] text-white px-4 py-1.5 text-[12px] font-bold flex items-center gap-6">
-        <span>출석 : {session ? `${timeOf(session.checkin_open_at)} ~ ${timeOf(session.checkin_close_at)}` : '-'}</span>
-        <span>지각 : {session ? `${timeOf(session.checkin_close_at)} ~ ${timeOf(session.ends_at)}` : '-'}</span>
+        <span>출석 : {session ? `${timeOf(session.checkin_open_at)} ~ ${timeOf(lateFrom(session))}` : '-'}</span>
+        <span>지각 : {session ? `${timeOf(lateFrom(session))} ~ ${timeOf(session.checkin_close_at)}` : '-'}</span>
       </div>
       <div className="bg-[#cccccc] px-3 py-4 grid grid-cols-4 gap-2 text-center">
         {CHECK_BUTTONS.map((btn) => {
@@ -112,10 +131,9 @@ export default function Home() {
   }, []);
 
   const todayKey = toDateKey(now);
-  const [data, setData] = useState({ state: 'loading', sessions: [], courses: [] });
+  const [data, setData] = useState({ state: 'loading', sessions: [], courses: [], checks: {} });
   const [expandedKey, setExpandedKey] = useState(null);
   const [checking, setChecking] = useState(false);
-  const [localMarks, setLocalMarks] = useState({}); // 중간·퇴실·인증 버튼 표시 (화면에서만 유지)
   const [message, setMessage] = useState(null);
 
   // 진입 즉시(팝업·과목 선택 없이) 오늘 강의와 출결 상태를 불러옵니다. 날짜가 바뀌면 다시 조회합니다.
@@ -126,7 +144,7 @@ export default function Home() {
       .catch((error) => {
         if (!active) return;
         handleApiError(error);
-        setData({ state: 'error', sessions: [], courses: [] });
+        setData({ state: 'error', sessions: [], courses: [], checks: {} });
       });
     return () => {
       active = false;
@@ -145,38 +163,46 @@ export default function Home() {
   }, [data.sessions, todayKey]);
 
   const marksOf = (item) => {
-    const status = item.session?.status;
-    const attended = status === ATTENDANCE_STATUS.PRESENT || status === ATTENDANCE_STATUS.LATE;
-    const local = localMarks[item.key] ?? {};
-    return { ...local, attend: local.attend || (attended && !local.auth) };
+    const { session } = item;
+    if (!session) return {};
+    const attended =
+      Boolean(session.checked_in_at) ||
+      session.status === ATTENDANCE_STATUS.PRESENT ||
+      session.status === ATTENDANCE_STATUS.LATE;
+    return { ...data.checks[session.session_id], attend: attended };
   };
 
   const handleCheck = useCallback(
     async (item, btn) => {
       setMessage(null);
-      // 중간·퇴실체크: 서버 저장 기능이 없어 화면 표시만 토글
-      if (btn.color === 'red') {
-        setLocalMarks((prev) => ({ ...prev, [item.key]: { ...prev[item.key], [btn.key]: !prev[item.key]?.[btn.key] } }));
-        return;
-      }
       const { session } = item;
       if (!session) return setMessage({ key: item.key, text: '출석 회차가 등록되지 않은 강의입니다.' });
-      const status = session.status ?? ATTENDANCE_STATUS.PENDING;
-      if (status !== ATTENDANCE_STATUS.PENDING) return setMessage({ key: item.key, text: '이미 출결 처리된 강의입니다.' });
-      if (!inCheckinWindow(session, new Date())) return setMessage({ key: item.key, text: '출석 가능 시간이 아닙니다.' });
-      if (isDevSession) return setMessage({ key: item.key, text: '개발 모드 로그인에서는 출석 인증을 할 수 없습니다.' });
+      if (isDevSession || !auth?.accessToken) {
+        return setMessage({ key: item.key, text: '개발 모드 로그인에서는 출석 체크를 할 수 없습니다. 다시 로그인해 주세요.' });
+      }
 
       setChecking(true);
       try {
-        const result = await api.checkIn(auth.accessToken, session.session_id);
-        setData((prev) => ({
-          ...prev,
-          sessions: prev.sessions.map((s) => (s.session_id === session.session_id ? { ...s, status: result.status } : s)),
-        }));
-        setLocalMarks((prev) => ({ ...prev, [item.key]: { ...prev[item.key], [btn.key]: true } }));
+        if (btn.key === 'attend') {
+          const result = await api.checkIn(auth.accessToken, session.session_id);
+          setData((prev) => ({
+            ...prev,
+            sessions: prev.sessions.map((s) =>
+              s.session_id === session.session_id ? { ...s, status: result.status, checked_in_at: result.checkedAt } : s,
+            ),
+          }));
+          setMessage({ key: item.key, ok: true, text: result.status === ATTENDANCE_STATUS.LATE ? '지각으로 처리되었습니다.' : '출석되었습니다.' });
+        } else {
+          await api.recordAttendanceCheck(auth.accessToken, session.session_id, btn.type);
+          setData((prev) => ({
+            ...prev,
+            checks: { ...prev.checks, [session.session_id]: { ...prev.checks[session.session_id], [btn.key]: true } },
+          }));
+          setMessage({ key: item.key, ok: true, text: `${btn.label}${btn.key === 'auth' ? ' 요청을 보냈습니다.' : '를 했습니다.'}` });
+        }
       } catch (error) {
         handleApiError(error);
-        setMessage({ key: item.key, text: error.message || '출석 인증에 실패했습니다.' });
+        setMessage({ key: item.key, text: error.message || `${btn.label}에 실패했습니다.` });
       } finally {
         setChecking(false);
       }
@@ -235,7 +261,7 @@ export default function Home() {
                   <>
                     <CheckPanel item={item} marks={marksOf(item)} checking={checking} onCheck={handleCheck} />
                     {message?.key === item.key && (
-                      <p role="alert" className="bg-[#cccccc] text-[#991b1b] text-[12px] font-bold text-center pb-3 -mt-1">
+                      <p role={message.ok ? 'status' : 'alert'} className={`bg-[#cccccc] ${message.ok ? 'text-[#166534]' : 'text-[#991b1b]'} text-[12px] font-bold text-center pb-3 -mt-1`}>
                         {message.text}
                       </p>
                     )}
