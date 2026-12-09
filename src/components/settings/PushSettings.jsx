@@ -7,7 +7,7 @@ import SubPageHeader, { Toggle } from './SubPageHeader.jsx';
 // SCR-013 푸시 알림 설정
 // 전체 푸시 여부는 서버(PATCH /api/me/settings, users.push_enabled)에 저장하고, 세부 항목은 이 기기에 저장합니다.
 export default function PushSettings({ onBack }) {
-  const { user, session, handleApiError } = useAuth();
+  const { user, session, handleApiError, updateUser } = useAuth();
   const [enabled, setEnabled] = useState(Boolean(user?.push_enabled));
   const [preferences, setPreferences] = useState(loadPushPreferences);
   const [saving, setSaving] = useState(false);
@@ -19,19 +19,18 @@ export default function PushSettings({ onBack }) {
     setMessage(null);
 
     if (!session?.accessToken) {
-      setMessage({ type: 'info', text: '개발 모드 로그인이라 서버에는 저장하지 않고 화면에만 반영했습니다.' });
+      setEnabled(previous);
+      setMessage({ type: 'error', text: '로그인 정보를 확인해 주세요.' });
       return;
     }
     setSaving(true);
     try {
       const saved = await updateSettings(session.accessToken, { pushEnabled: next });
-      setEnabled(Boolean(saved?.pushEnabled ?? next));
+      const savedEnabled = Boolean(saved?.pushEnabled ?? next);
+      setEnabled(savedEnabled);
+      updateUser({ push_enabled: savedEnabled });
       setMessage({ type: 'success', text: next ? '푸시 알림을 켰습니다.' : '푸시 알림을 껐습니다.' });
     } catch (error) {
-      if (error?.status === 501) {
-        setMessage({ type: 'info', text: '서버 저장 기능이 아직 준비 중이라 화면에만 반영했습니다.' });
-        return;
-      }
       handleApiError(error);
       setEnabled(previous);
       setMessage({ type: 'error', text: error?.message ?? '설정을 저장하지 못했습니다.' });

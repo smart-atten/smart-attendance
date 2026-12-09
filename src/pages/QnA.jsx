@@ -40,11 +40,10 @@ function SectionHeader({ emoji, title, onViewAll }) {
 }
 
 export default function QnA() {
-  const { session, user, isDevSession, handleApiError } = useAuth();
+  const { session, handleApiError } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view') ?? 'main';
 
-  const devStudentNo = isDevSession ? (session?.studentNo ?? user?.student_no ?? undefined) : undefined;
   const accessToken = session?.accessToken ?? null;
 
   const categoryMapRef = useRef(new Map());
@@ -85,9 +84,9 @@ export default function QnA() {
   }, []);
 
   useEffect(() => {
-    if (!accessToken && !devStudentNo) return;
+    if (!accessToken) return;
     let active = true;
-    getPosts(accessToken, { type: POST_TYPE.QUESTION }, { devStudentNo })
+    getPosts(accessToken, { type: POST_TYPE.QUESTION })
       .then((rows) => {
         if (!active) return;
         setServerPosts(Array.isArray(rows) ? mapRows(rows) : []);
@@ -95,7 +94,7 @@ export default function QnA() {
       })
       .catch((error) => {
         if (!active) return;
-        if (error?.status === 401 && !isDevSession) {
+        if (error?.status === 401) {
           handleApiError(error);
           return;
         }
@@ -104,12 +103,12 @@ export default function QnA() {
     return () => {
       active = false;
     };
-  }, [accessToken, devStudentNo, isDevSession, handleApiError, mapRows]);
+  }, [accessToken, handleApiError, mapRows]);
 
   useEffect(() => {
-    if (view !== 'mine' || (!accessToken && !devStudentNo)) return;
+    if (view !== 'mine' || !accessToken) return;
     let active = true;
-    getPosts(accessToken, { type: POST_TYPE.QUESTION, mine: true }, { devStudentNo })
+    getPosts(accessToken, { type: POST_TYPE.QUESTION, mine: true })
       .then((rows) => {
         if (!active) return;
         setMyPosts(Array.isArray(rows) ? mapRows(rows) : []);
@@ -117,7 +116,7 @@ export default function QnA() {
       })
       .catch((error) => {
         if (!active) return;
-        if (error?.status === 401 && !isDevSession) {
+        if (error?.status === 401) {
           handleApiError(error);
           return;
         }
@@ -129,7 +128,7 @@ export default function QnA() {
     return () => {
       active = false;
     };
-  }, [view, accessToken, devStudentNo, isDevSession, handleApiError, mapRows]);
+  }, [view, accessToken, handleApiError, mapRows]);
 
   const allQnaPosts = useMemo(() => {
     const hasDbFaq = serverPosts.some((p) => p.is_faq);
@@ -180,7 +179,6 @@ export default function QnA() {
           body,
           anonymous,
         },
-        { devStudentNo },
       );
 
       // 글 등록은 이미 성공했으므로, 사진 업로드가 실패해도 '접수 실패'로 처리하지 않습니다.
@@ -193,10 +191,9 @@ export default function QnA() {
             accessToken,
             created.postId,
             files,
-            { devStudentNo },
           );
         } catch (uploadError) {
-          if (uploadError?.status === 401 && !isDevSession) handleApiError(uploadError);
+          if (uploadError?.status === 401) handleApiError(uploadError);
           uploadWarning = `문의는 접수되었지만 사진 첨부에 실패했습니다. ${uploadError?.message ?? ''}`.trim();
         }
       }
@@ -220,7 +217,7 @@ export default function QnA() {
       });
       navigateView('complete');
     } catch (error) {
-      if (error?.status === 401 && !isDevSession) {
+      if (error?.status === 401) {
         handleApiError(error);
         return;
       }
@@ -233,11 +230,11 @@ export default function QnA() {
   const handleDeleteInquiry = async (postId) => {
     if (!window.confirm('이 문의를 삭제할까요? 삭제한 문의는 다시 볼 수 없습니다.')) return;
     try {
-      await deletePost(accessToken, postId, { devStudentNo });
+      await deletePost(accessToken, postId);
       setMyPosts((prev) => prev.filter((p) => p.post_id !== postId));
       setServerPosts((prev) => prev.filter((p) => p.post_id !== postId));
     } catch (error) {
-      if (error?.status === 401 && !isDevSession) {
+      if (error?.status === 401) {
         handleApiError(error);
         return;
       }

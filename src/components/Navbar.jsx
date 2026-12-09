@@ -28,7 +28,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, isDevSession, logout } = useAuth();
+  const { user, logout } = useAuth();
   const close = () => setIsOpen(false);
 
   // 출결조회/시간표 화면에서만 상단 오른쪽에 학기 선택(전학년 시간표) 버튼을 보여 줍니다.
@@ -76,12 +76,6 @@ export default function Navbar() {
       </header>
 
       {termSheetOpen && <TermSheet selected={selectedTerm} onSelect={selectTerm} onClose={() => setTermSheetOpen(false)} />}
-
-      {isDevSession && (
-        <p className="bg-amber-100 text-amber-800 text-[11px] font-medium text-center py-1">
-          개발 모드 로그인 (백엔드 JWT 미구현) · 출석 인증은 서버 구현 후 동작합니다
-        </p>
-      )}
 
       {isOpen && <div className="absolute inset-0 bg-black/50 z-40" onClick={close} />}
 

@@ -184,7 +184,7 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 | 공지 · 설정 · 더보기 | `src/pages/Notice.jsx`, `Settings.jsx`, `More.jsx` | `PostController.java`, `StudentController.java`, `NotificationController.java` 및 각 서비스 |
 | 로그인 | `src/api/apiClient.js` | `backend/src/main/java/kr/ac/bu/attendance/auth/` |
 
-개발용 학생·시간표·출결 조회를 제외한 아래 API는 서비스에서 501을 반환하는 미구현 뼈대입니다. 로그인과 토큰 인증, 서비스의 DB 저장소 연결과 화면 연결은 담당 기능 구현 시 완성해야 합니다. 요청·응답 타입은 `ApiContracts.java`, 프론트 요청 함수는 `src/api/apiClient.js`에서 확인할 수 있습니다.
+아래 API는 로그인 토큰(`Authorization: Bearer ...`)으로 동작합니다. 알림 목록(`GET /api/notifications`)만 아직 501을 반환하는 미구현 뼈대입니다. 자세한 요청·응답은 `docs/DEVELOPMENT.md`를 참고합니다. 요청·응답 타입은 `ApiContracts.java`, 프론트 요청 함수는 `src/api/apiClient.js`에서 확인할 수 있습니다.
 
 | 담당 | API | 요청 및 응답 |
 |---|---|---|
@@ -196,7 +196,7 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 | 설정 · 알림 | `PATCH /api/me/settings`, `GET /api/notifications` | `SettingsRequest` → `Settings`; `Notification` 목록 |
 | 로그인 | `POST /api/auth/login` | 학번 `studentNo`, 비밀번호 `password` → 토큰 응답; 담당자 유다연 |
 
-인증이 필요한 API의 프론트 요청 함수는 Bearer 토큰을 전달하도록 준비되어 있지만, 서버의 토큰 발급·검증은 아직 구현되지 않았습니다.
+로그인하면 서버가 JWT 토큰을 발급하고, 인증이 필요한 API는 서버에서 토큰을 검증합니다.
 
 ## 🧰 개발 환경 준비
 

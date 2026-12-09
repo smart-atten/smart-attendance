@@ -36,10 +36,12 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 | `POST /api/attendance/{sessionId}/check-in` | 출석체크. 출석 가능 시간(`checkin_open_at`~`checkin_close_at`)에만 가능하며 시작 10분 이후면 `LATE`. 응답 `{ "sessionId", "status", "checkedAt" }`. 시간 밖·중복은 409(실패 시도도 이력에 기록), 수강하지 않는 회차는 404 |
 | `POST /api/attendance/{sessionId}/checks` | 요청 `{ "type": "MID" \| "EXIT" \| "AUTH" }`. 중간체크(출석 후 수업 시작~종료), 퇴실체크(출석 후 시작~종료 10분 후), 인증출석 요청(지각·결석 회차만, 출결 상태는 바꾸지 않음). 중복·조건 불충족은 409 |
 | `GET /api/me/attendance-checks` | 내 회차별 중간·퇴실·인증출석 기록 `[{ "sessionId", "type", "checkedAt" }]` |
-| `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts` | 501 미구현 |
-| `GET /api/notifications`, `PATCH /api/me/settings` | 501 미구현 |
+| `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts`, `DELETE /api/posts/{postId}` | 공지·Q&A 게시글 목록(`type`, `mine`, `query` 필터)·상세·작성·삭제. 작성·삭제·내 문의는 로그인 토큰 필요 |
+| `POST /api/posts/{postId}/attachments`, `GET /api/posts/{postId}/attachments/{attachmentId}` | 게시글 첨부 사진 업로드·내려받기 |
+| `PATCH /api/me/settings` | 요청 `{ "pushEnabled": true }`. 로그인한 학생의 전체 푸시 알림 여부(`users.push_enabled`) 저장. 세부 알림 항목은 기기에 저장 |
+| `GET /api/notifications` | 501 미구현 |
 
-`src/api/apiClient.js`는 공통 요청 함수입니다. 개발 모드의 시간표 화면은 학생 `20232656`의 2026년 2학기 데이터를 조회해 강좌별 슬롯으로 변환합니다. 이 연결은 로그인 기능이 아닌 개발용 예시이며 프로덕션 빌드에서는 비활성화됩니다. 로그인, 권한, 출석 판정·저장, 게시글과 알림은 아직 구현하지 않았습니다.
+`src/api/apiClient.js`는 공통 요청 함수입니다. 화면은 모두 로그인 토큰으로 정식 API(`/api/me/...`)를 호출하며, 예전의 개발 모드 임시 로그인(학번만으로 로그인)은 제거했습니다. `/api/dev/...` 조회 API는 dev 프로필에서 DB를 직접 확인할 때만 씁니다. 알림 목록은 아직 구현하지 않았습니다.
 
 `PasswordService.hashPassword`, `matchesPassword`는 BCrypt로 학생 비밀번호를 해시하고 검증합니다. `users.password_hash`에 해시를 저장하며 `UNUSABLE` 값은 로그인할 수 없는 자리 표시자입니다. MySQL 접속 비밀번호는 서버가 DB에 접속할 때 원본이 필요하므로 해시로 대체할 수 없으며 `.env`와 환경 변수로 관리합니다.
 
@@ -55,6 +57,6 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 
 `db-updates/006_demo_student_passwords.sql`을 적용하면 예시 학생 4명(20232656, 20221149, 20222267, 20221883, 모두 학부)의 비밀번호가 `bu2026test`로 설정됩니다. 로컬 개발 전용이며 실제 서비스 계정에 쓰지 않습니다.
 
-실제 서비스 API의 요청·응답 필드는 `ApiContracts.java`의 camelCase를 따릅니다. 예를 들어 시간표는 `offeringId`, `courseCode`, `sectionCode`, `slots`를 반환하며 각 `slots`에 `weekday`, `startTime`, `endTime`, `room`을 담습니다. 게시글 작성은 `{ "postType": "QUESTION", "title": "...", "body": "...", "anonymous": false }`를 사용합니다. 설정 변경은 `{ "pushEnabled": true }`를 사용합니다. 개발용 시간표 API의 snake_case 응답은 별도이며 정식 API 계약과 다릅니다. 시간표와 출결 조회는 토큰을 검증하며, 출석 체크는 아직 구현 전입니다.
+실제 서비스 API의 요청·응답 필드는 `ApiContracts.java`의 camelCase를 따릅니다. 예를 들어 시간표는 `offeringId`, `courseCode`, `sectionCode`, `slots`를 반환하며 각 `slots`에 `weekday`, `startTime`, `endTime`, `room`을 담습니다. 게시글 작성은 `{ "postType": "QUESTION", "title": "...", "body": "...", "anonymous": false }`를 사용합니다. 설정 변경은 `{ "pushEnabled": true }`를 사용합니다. 개발용 시간표 API의 snake_case 응답은 별도이며 정식 API 계약과 다릅니다. 시간표와 출결 조회, 출석 체크는 토큰을 검증합니다.
 
 스키마는 설계서 1.2 기반의 초안입니다. 학부·학과와 학점·시수는 현재 설계에 직접 대응하는 필드가 없으며, 팀 합의 후 반영해야 합니다. 과목코드와 분반은 앞자리 0을 보존하는 문자열입니다. 학년도·학기, 수업 날짜, 교시별 시각, 휴강·보강과 `사` 등 원본 시간표 표기의 의미도 확인이 필요합니다.

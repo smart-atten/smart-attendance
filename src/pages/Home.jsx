@@ -121,7 +121,7 @@ function CheckPanel({ item, marks, checking, onCheck }) {
 }
 
 export default function Home() {
-  const { user, session: auth, isDevSession, handleApiError } = useAuth();
+  const { user, session: auth, handleApiError } = useAuth();
 
   // 현재 날짜/시간 (1초 단위 갱신)
   const [now, setNow] = useState(() => new Date());
@@ -177,9 +177,7 @@ export default function Home() {
       setMessage(null);
       const { session } = item;
       if (!session) return setMessage({ key: item.key, text: '출석 회차가 등록되지 않은 강의입니다.' });
-      if (isDevSession || !auth?.accessToken) {
-        return setMessage({ key: item.key, text: '개발 모드 로그인에서는 출석 체크를 할 수 없습니다. 다시 로그인해 주세요.' });
-      }
+      if (!auth?.accessToken) return setMessage({ key: item.key, text: '로그인 정보를 확인해 주세요.' });
 
       setChecking(true);
       try {
@@ -207,7 +205,7 @@ export default function Home() {
         setChecking(false);
       }
     },
-    [auth, isDevSession, handleApiError],
+    [auth, handleApiError],
   );
 
   return (
