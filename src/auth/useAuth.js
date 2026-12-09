@@ -6,11 +6,11 @@ export const AuthContext = createContext(null);
  * @returns {{
  *   status: 'loading' | 'authenticated' | 'anonymous',
  *   user: import('../domain/user.js').User | null,
- *   session: { accessToken: string | null, expiresAt: number, mode?: 'dev', studentNo?: string } | null,
- *   isDevSession: boolean,
+ *   session: { accessToken: string, tokenType: string, expiresAt: number, studentNo: string | null } | null,
  *   login: (studentNo: string, password: string, studentType: string) => Promise<void>,
  *   logout: () => void,
  *   handleApiError: (error: Error & { status?: number }) => void,
+ *   updateUser: (patch: Partial<import('../domain/user.js').User>) => void,
  * }}
  */
 export function useAuth() {

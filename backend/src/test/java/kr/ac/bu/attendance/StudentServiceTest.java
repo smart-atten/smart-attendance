@@ -22,4 +22,29 @@ class StudentServiceTest {
 
         assertEquals(List.of(new StudentService.Term(2026, "2"), new StudentService.Term(2025, "1")), terms);
     }
+
+    @Test
+    void updateSettingsSavesPushEnabledForLoggedInStudent() {
+        StudentDataRepository repository = mock(StudentDataRepository.class);
+        CurrentUser current = mock(CurrentUser.class);
+        when(current.require()).thenReturn(new JwtTokenService.AuthUser(3L, "20222267"));
+        when(repository.updatePushEnabled(3L, true)).thenReturn(1);
+
+        var saved = new StudentService(current, repository).updateSettings(new ApiContracts.SettingsRequest(true));
+
+        assertTrue(saved.pushEnabled());
+        verify(repository).updatePushEnabled(3L, true);
+    }
+
+    @Test
+    void updateSettingsRejectsMissingStudent() {
+        StudentDataRepository repository = mock(StudentDataRepository.class);
+        CurrentUser current = mock(CurrentUser.class);
+        when(current.require()).thenReturn(new JwtTokenService.AuthUser(99L, "x"));
+        when(repository.updatePushEnabled(99L, false)).thenReturn(0);
+
+        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> new StudentService(current, repository).updateSettings(new ApiContracts.SettingsRequest(false)));
+        assertEquals(401, error.getStatusCode().value());
+    }
 }

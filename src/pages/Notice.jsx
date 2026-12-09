@@ -20,7 +20,7 @@ import {
 
 // SCR-007 공지사항 목록 / SCR-008 공지사항 상세 (?id=공지번호)
 export default function Notice() {
-  const { session, isDevSession, handleApiError } = useAuth();
+  const { session, handleApiError } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get('id');
 
@@ -33,12 +33,11 @@ export default function Notice() {
   const [detail, setDetail] = useState(null);
 
   const accessToken = session?.accessToken ?? null;
-  const devStudentNo = isDevSession ? session?.studentNo : undefined;
 
   // 공지 목록은 로그인 없이도 조회할 수 있습니다. DB에 공지가 없거나 서버에 연결되지 않으면 예시 공지를 보여줍니다.
   useEffect(() => {
     let active = true;
-    getPosts(accessToken, { type: POST_TYPE.NOTICE }, { devStudentNo })
+    getPosts(accessToken, { type: POST_TYPE.NOTICE })
       .then((rows) => {
         if (!active) return;
         const notices = Array.isArray(rows) ? rows.map(toNotice) : [];
@@ -47,13 +46,13 @@ export default function Notice() {
       })
       .catch((error) => {
         if (!active) return;
-        if (error?.status === 401 && !isDevSession) handleApiError(error);
+        if (error?.status === 401) handleApiError(error);
         setResult({ state: 'ready', notices: sortNotices(DEMO_NOTICES), usingDemo: true, error: error?.message ?? '' });
       });
     return () => {
       active = false;
     };
-  }, [accessToken, devStudentNo, isDevSession, handleApiError, attempt]);
+  }, [accessToken, handleApiError, attempt]);
 
   // 상세: 서버 공지면 첨부파일까지 포함된 단건 조회, 예시 공지면 목록 값을 그대로 씁니다.
   useEffect(() => {
@@ -69,17 +68,17 @@ export default function Notice() {
       return;
     }
     setDetail({ state: fromList ? 'ready' : 'loading', notice: fromList });
-    getPost(accessToken, selectedId, { devStudentNo })
+    getPost(accessToken, selectedId)
       .then((row) => active && setDetail({ state: 'ready', notice: toNotice(row) }))
       .catch((error) => {
         if (!active) return;
-        if (error?.status === 401 && !isDevSession) handleApiError(error);
+        if (error?.status === 401) handleApiError(error);
         if (!fromList) setDetail({ state: 'missing', notice: null });
       });
     return () => {
       active = false;
     };
-  }, [selectedId, result.state, result.notices, result.usingDemo, accessToken, devStudentNo, isDevSession, handleApiError]);
+  }, [selectedId, result.state, result.notices, result.usingDemo, accessToken, handleApiError]);
 
   // 상세를 열면 읽음으로 표시합니다.
   useEffect(() => {

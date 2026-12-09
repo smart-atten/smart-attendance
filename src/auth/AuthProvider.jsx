@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getCurrentStudent, getDemoStudent, login as requestLogin } from '../api/apiClient.js';
+import { getCurrentStudent, login as requestLogin } from '../api/apiClient.js';
 import { toUser } from '../domain/apiMappers.js';
 import { AuthContext } from './useAuth.js';
 import {
@@ -10,11 +10,9 @@ import {
   saveAuthSession,
 } from './token.js';
 
-const DEV_SESSION_MS = 8 * 60 * 60 * 1000;
 const MAX_TIMER_MS = 24 * 60 * 60 * 1000;
 
 async function fetchUser(session) {
-  if (session.mode === 'dev') return toUser(await getDemoStudent(session.studentNo));
   return toUser(await getCurrentStudent(session.accessToken));
 }
 
@@ -69,14 +67,7 @@ export default function AuthProvider({ children }) {
 
   // 한 번 로그인하면 토큰 만료 전까지 항상 자동 로그인 상태를 유지합니다.
   const login = useCallback(async (studentNo, password, studentType) => {
-    let nextSession;
-    try {
-      nextSession = createAuthSession(await requestLogin(studentNo, password, studentType));
-    } catch (error) {
-      // 백엔드 로그인(JWT 발급)이 아직 501이면 개발 서버에서만 학번으로 임시 로그인합니다.
-      if (!(import.meta.env.DEV && error.status === 501)) throw error;
-      nextSession = { accessToken: null, mode: 'dev', studentNo, expiresAt: Date.now() + DEV_SESSION_MS };
-    }
+    const nextSession = createAuthSession(await requestLogin(studentNo, password, studentType));
     const loaded = await fetchUser(nextSession);
     saveAuthSession(nextSession, true);
     setSession(nextSession);
@@ -91,9 +82,12 @@ export default function AuthProvider({ children }) {
     [logout],
   );
 
+  // 서버에 저장한 값(예: 푸시 알림 여부)을 다시 조회하지 않고 현재 사용자 정보에 반영합니다.
+  const updateUser = useCallback((patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev)), []);
+
   const value = useMemo(
-    () => ({ status, user, session, isDevSession: session?.mode === 'dev', login, logout, handleApiError }),
-    [status, user, session, login, logout, handleApiError],
+    () => ({ status, user, session, login, logout, handleApiError, updateUser }),
+    [status, user, session, login, logout, handleApiError, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

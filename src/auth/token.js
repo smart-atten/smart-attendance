@@ -31,9 +31,7 @@ export function createAuthSession({ accessToken, tokenType = 'Bearer', expiresIn
 
 export function isSessionValid(session) {
   if (!session) return false;
-  const hasToken = Boolean(session.accessToken);
-  const isValidDev = import.meta.env.DEV && session.mode === 'dev' && Boolean(session.studentNo);
-  return (hasToken || isValidDev) && Date.now() + EXPIRY_MARGIN_MS < session.expiresAt;
+  return Boolean(session.accessToken) && Date.now() + EXPIRY_MARGIN_MS < session.expiresAt;
 }
 
 /** 자동 로그인이면 localStorage, 아니면 탭을 닫을 때 사라지는 sessionStorage에 저장합니다. */

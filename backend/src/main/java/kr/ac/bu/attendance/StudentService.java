@@ -34,7 +34,15 @@ class StudentService {
             .toList();
     }
 
-    ApiContracts.Settings updateSettings(ApiContracts.SettingsRequest request) { throw PendingFeature.exception(); }
+    /** 전체 푸시 알림 여부(users.push_enabled)를 저장합니다. 세부 알림 항목은 기기(브라우저)에 저장합니다. */
+    ApiContracts.Settings updateSettings(ApiContracts.SettingsRequest request) {
+        if (request == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "설정 값을 보내 주세요.");
+        long userId = currentUser.require().userId();
+        if (studentRepository.updatePushEnabled(userId, request.pushEnabled()) == 0) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+        return new ApiContracts.Settings(request.pushEnabled());
+    }
 
     private static Boolean toBoolean(Object value) {
         if (value instanceof Boolean b) return b;
