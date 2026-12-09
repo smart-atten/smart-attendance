@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import * as api from "../api/apiClient.js";
 import { useAuth } from "../auth/useAuth.js";
 import { loadStudentTimetable, loadStudentAttendance } from "../domain/timetableRequests.js";
@@ -9,11 +10,15 @@ export default function TimetablePage() {
   const { session, user, handleApiError } = useAuth();
   const [result, setResult] = useState({ state: "loading", courses: [], attendance: [] });
   const [attempt, setAttempt] = useState(0);
+  // 상단 학기 선택 버튼(?year=2025&term=1)으로 고른 학기, 없으면 현재 학기
+  const [searchParams] = useSearchParams();
+  const [fallbackTerm] = useState(() => currentTerm(new Date()));
+  const year = Number(searchParams.get("year")) || fallbackTerm.year;
+  const term = searchParams.get("term") || fallbackTerm.term;
 
   useEffect(() => {
     if (!session || !user) return;
     let active = true;
-    const { year, term } = currentTerm(new Date());
     Promise.allSettled([
       loadStudentTimetable(session, year, term, api),
       loadStudentAttendance(session, api),
@@ -33,7 +38,7 @@ export default function TimetablePage() {
         });
       })
     return () => { active = false; };
-  }, [attempt, session, user, handleApiError]);
+  }, [attempt, session, user, handleApiError, year, term]);
 
   if (!session || !user || result.state === "loading" || result.session !== session) {
     return <p className="p-6" role="status">시간표를 불러오는 중입니다.</p>;

@@ -32,6 +32,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 | `POST /api/auth/login` | 요청 `{ "studentNo": "...", "password": "...", "studentType": "UNDERGRAD" }` (`studentType`은 `UNDERGRAD`(학부) 또는 `GRADUATE`(대학원), `users.student_type`과 일치해야 함). 성공 시 `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 2592000 }` (`expiresIn`은 초, 기본 30일). 빈 값·잘못된 학생 구분은 400, 학번·비밀번호·학생 구분이 틀리면 401. |
 | `GET /api/dev/students/20232656/timetable?year=2026&term=2` | 개발용 DB 조회 예시. 인증이 없으므로 로컬 더미 데이터에만 사용합니다. 하나의 강좌에 시간 슬롯이 여럿이면 행도 여러 개입니다. |
 | `GET /api/me`, `/api/me/timetable`, `/api/me/attendance` | 로그인 토큰으로 현재 학생의 정보·시간표·출결 조회 |
+| `GET /api/me/terms` | 내가 수강한 학기 목록 `[{ "academicYear": 2026, "termCode": "2" }]` (최근 학기부터). 출결조회/시간표 상단 학기 선택(전학년 시간표)에 사용 |
 | `POST /api/attendance/{sessionId}/check-in` | 501 미구현 |
 | `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts` | 501 미구현 |
 | `GET /api/notifications`, `PATCH /api/me/settings` | 501 미구현 |

@@ -16,6 +16,16 @@ class StudentDataRepository {
                 (rs, row) -> rs.getLong("user_id"), studentNo).stream().findFirst();
     }
 
+    /** 학생이 수강한 학기 목록(최근 학기부터). */
+    List<Map<String, Object>> findTerms(long userId) {
+        return db.queryForList("""
+            SELECT DISTINCT o.academic_year, o.term_code
+              FROM enrollments e JOIN course_offerings o ON o.offering_id = e.offering_id
+             WHERE e.user_id = ?
+             ORDER BY o.academic_year DESC, o.term_code DESC
+            """, userId);
+    }
+
     Optional<Map<String, Object>> findStudent(long userId) {
         return db.queryForList("SELECT user_id, student_no, display_name, role, push_enabled FROM users WHERE user_id = ? AND role = 'STUDENT'", userId).stream().findFirst();
     }
