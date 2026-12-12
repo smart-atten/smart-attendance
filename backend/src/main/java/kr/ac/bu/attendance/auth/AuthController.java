@@ -17,6 +17,7 @@ public class AuthController {
         return authService.login(request);
     }
 
-    public record LoginRequest(String studentNo, String password) {}
+    /** studentType: UNDERGRAD(학부) | GRADUATE(대학원). users.student_type과 일치해야 로그인됩니다. */
+    public record LoginRequest(String studentNo, String password, String studentType) {}
     public record LoginResponse(String accessToken, String tokenType, long expiresIn) {}
 }

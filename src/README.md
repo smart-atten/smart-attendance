@@ -10,47 +10,94 @@ React 애플리케이션은 저장소 루트의 `src/`에 있습니다. 별도�
 | 시간표·출결조회 | 이은아 | `/timetable` | `pages/TimetablePage.jsx`, `pages/Timetable.jsx` |
 | Q&A·FAQ | 김건우 | `/qna` | `pages/QnA.jsx` |
 | 공지·환경설정·더보기 | 박지연 | `/notice`, `/settings`, `/more` | `pages/Notice.jsx`, `pages/Settings.jsx`, `pages/More.jsx` |
-| 로그인 | 담당 확인 필요 | 경로 미정 | `api/apiClient.js`의 로그인 요청 함수만 존재 |
+| 로그인·인증 | 유다연 | `/login` | `pages/Login.jsx`, `auth/` |
 
 ## 현재 파일 트리
 
 ```text
-src/
-├── README.md
-├── main.jsx                      React 진입점
-├── App.jsx                       공통 레이아웃과 화면 경로
-├── index.css                     전역 스타일
-├── App.css                       기존 예제 스타일
-├── api/
-│   └── apiClient.js              공통 요청·기능별 API 호출 함수
-├── components/
-│   └── Navbar.jsx                공통 헤더와 메뉴
-├── domain/
-│   ├── attendance.js             출결 코드·화면 데이터 형식
-│   ├── post.js                   게시글 코드·데이터 형식
-│   ├── user.js                   사용자 권한·데이터 형식
-│   ├── timetable.js              시간표 코드·데이터 형식
-│   ├── timetableMapper.js        개발용 조회 응답을 강좌별로 묶기
-│   └── timetableScale.js         시간축 범위·겹치는 수업 배치
-├── pages/
-│   ├── Home.jsx                  출석체크 홈
-│   ├── TimetablePage.jsx         개발용 시간표 데이터 조회
-│   ├── Timetable.jsx             강좌 목록·시간표 UI
-│   ├── QnA.jsx                   질문·FAQ 화면
-│   ├── Notice.jsx                공지 화면
-│   ├── Settings.jsx              환경설정 화면
-│   └── More.jsx                  더보기 화면
-└── assets/                       이미지와 기본 리소스
+📁 src/
+├── 📁 api/
+│   └── 📄 apiClient.js — 공통 API 요청
+├── 📁 assets/
+│   ├── 📁 attendance/ — 출결 상세 아이콘 · 이은아
+│   │   ├── 📄 back.svg
+│   │   └── 📄 refresh.svg
+│   ├── 📄 hero.png
+│   ├── 📄 react.svg
+│   └── 📄 vite.svg
+├── 📁 auth/ — 로그인 상태 관리 · 유다연
+│   ├── 📄 AuthProvider.jsx — 로그인 상태·JWT 보관 · 유다연
+│   ├── 📄 RequireAuth.jsx — 로그인 필요 경로 보호 · 유다연
+│   ├── 📄 token.js — 토큰 저장·만료 확인 · 유다연
+│   └── 📄 useAuth.js — 로그인 정보 훅 · 유다연
+├── 📁 components/
+│   ├── 📁 attendance/
+│   │   └── 📄 AttendanceDetail.jsx — 출결 상세 화면 · 이은아
+│   ├── 📁 more/
+│   │   ├── 📄 AttendanceTest.jsx
+│   │   └── 📄 BeaconSensitivity.jsx
+│   ├── 📁 notice/
+│   │   ├── 📄 NoticeDetail.jsx — 공지 상세
+│   │   └── 📄 NoticeList.jsx — 공지 목록
+│   ├── 📁 qna/
+│   │   ├── 📄 InquiryFormView.jsx — 문의·이의신청 작성
+│   │   ├── 📄 MyInquiriesView.jsx — 내 문의내역
+│   │   ├── 📄 PostListView.jsx — 게시글 목록
+│   │   └── 📄 qnaUtils.js
+│   ├── 📁 settings/
+│   │   ├── 📄 AppReset.jsx
+│   │   ├── 📄 DeviceChange.jsx
+│   │   ├── 📄 PushSettings.jsx
+│   │   └── 📄 SubPageHeader.jsx
+│   ├── 📄 Navbar.jsx — 공통 메뉴 · 유다연
+│   └── 📄 TermSheet.jsx — 학기 선택
+├── 📁 domain/
+│   ├── 📄 apiMappers.js — API 응답 → 도메인 규격 변환 · 유다연
+│   ├── 📄 attendance.js
+│   ├── 📄 bluetooth.js
+│   ├── 📄 notice.js
+│   ├── 📄 post.js
+│   ├── 📄 settings.js
+│   ├── 📄 timetable.js
+│   ├── 📄 timetableMapper.js — 시간표 데이터 변환 · 이은아
+│   ├── 📄 timetableRequests.js — 시간표·출결 요청 · 이은아
+│   ├── 📄 timetableScale.js — 시간표 시간축 · 이은아
+│   ├── 📄 timetableSelection.js — 선택한 수업 시간 확인 · 이은아
+│   ├── 📄 todaySchedule.js — 학기와 오늘 강의 계산
+│   └── 📄 user.js
+├── 📁 pages/
+│   ├── 📄 Home.jsx — 홈 · 유다연
+│   ├── 📄 Login.jsx — 로그인 · 유다연
+│   ├── 📄 More.jsx — 더보기 · 박지연
+│   ├── 📄 Notice.jsx — 공지 · 박지연
+│   ├── 📄 QnA.jsx — Q&A·FAQ · 김건우
+│   ├── 📄 Settings.jsx — 설정 · 박지연
+│   ├── 📄 Timetable.jsx — 시간표 화면 · 이은아
+│   └── 📄 TimetablePage.jsx — 시간표 데이터 조회 · 이은아
+├── 📄 App.css
+├── 📄 App.jsx — 공통 화면 연결 · 유다연
+├── 📄 index.css
+├── 📄 main.jsx
+└── 📄 README.md — 프런트엔드 구조
 ```
 
 ## 연결 구조
 
+화면 경로는 `App.jsx`, 메뉴는 `components/Navbar.jsx`에서 확인합니다. 서버 호출은 `api/apiClient.js`에 모여 있습니다. 각 담당자는 위 표의 화면 파일과 다음 공통 경로를 함께 확인합니다.
+
+| 담당 | 화면 | 확인할 연결 파일 |
+|---|---|---|
+| 유다연 | `pages/Home.jsx` | `components/Navbar.jsx`, `domain/`, `api/apiClient.js` |
+| 이은아 | `pages/TimetablePage.jsx`, `pages/Timetable.jsx` | `components/attendance/AttendanceDetail.jsx`, `domain/timetableRequests.js`, `domain/timetableMapper.js`, `domain/timetableScale.js`, `api/apiClient.js` |
+| 김건우 | `pages/QnA.jsx` | `domain/post.js`, `api/apiClient.js` |
+| 박지연 | `pages/Notice.jsx`, `pages/Settings.jsx`, `pages/More.jsx` | `domain/post.js`, `domain/user.js`, `api/apiClient.js` |
+
 ```text
-App.jsx → TimetablePage.jsx → apiClient.js → 개발용 학생·시간표 API → MySQL
-                             ↓
-                     timetableMapper.js → Timetable.jsx
+App.jsx → TimetablePage.jsx → timetableRequests.js → apiClient.js → 시간표·출결 API → MySQL
+                     ↓
+             Timetable.jsx → AttendanceDetail.jsx
 ```
 
-현재 시간표는 개발 모드에서 기본 가상 학번 `DEMO001`을 사용하며 `.env.local`의 `VITE_DEV_STUDENT_NO`로 변경할 수 있습니다. 로그인 사용자 정보와 정식 시간표 API는 미연결입니다. 나머지 페이지도 경로와 기본 화면 위주이며 세부 기능 구현이 필요합니다.
+로그인 토큰으로 해당 학생의 시간표와 출결을 조회합니다. 처음에는 현재 학기를 보여 주고, 상단 학기 선택에서 다른 학기로 바꿀 수 있습니다. 홈에서는 출석·중간·퇴실체크를 할 수 있습니다.
 
-로그인 구현 후에는 공통 API 함수에 토큰을 전달하고, 서버가 검증한 학생의 수강 강좌와 출결만 반환하도록 연결합니다. 개발용 API는 snake_case 행을, 정식 API 계약은 `ApiContracts.java`의 camelCase 구조를 사용하므로 연결 시 형식에 맞춰야 합니다.
+공통 API 함수가 토큰을 전달하고, 서버는 토큰으로 확인한 학생의 수강 강좌와 출결만 반환합니다. 응답 형식은 `ApiContracts.java`의 camelCase 구조이며 `domain/apiMappers.js`에서 화면용 형식으로 바꿉니다.

@@ -33,7 +33,7 @@ class DatabaseReadIntegrationTest {
         Long id = db.queryForObject("SELECT MIN(user_id) FROM users WHERE role = 'STUDENT'", Long.class);
         assertNotNull(id);
         assertEquals(1, students.updatePushEnabled(id, true));
-        assertEquals(1, posts.createPost(id, new ApiContracts.CreatePostRequest("QNA", "integration-test", "test", false)));
-        assertFalse(posts.findPosts("QNA", null, "integration-test").isEmpty());
+        assertEquals(1, posts.createPost(id, new ApiContracts.CreatePostRequest("QUESTION", "integration-test", "test", false)));
+        assertFalse(posts.findPosts("QUESTION", null, "integration-test").isEmpty());
     }
 }

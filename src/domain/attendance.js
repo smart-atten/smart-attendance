@@ -1,4 +1,3 @@
-// DB 설계서 1.2 기준. Home과 Timetable의 출결 화면에서 공유합니다.
 export const ATTENDANCE_STATUS = /** @type {const} */ ({
   PENDING: 'PENDING',
   PRESENT: 'PRESENT',
@@ -43,5 +42,6 @@ export const ATTENDANCE_STATUS_UI = {
  * @property {string} ends_at
  * @property {string} checkin_open_at
  * @property {string} checkin_close_at
+ * @property {string | null} checked_in_at
  * @property {AttendanceStatus | null} status
  */
