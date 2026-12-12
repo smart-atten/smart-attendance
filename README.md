@@ -2,7 +2,7 @@
 
 **스마트 출결**은 학생이 수강 강의와 시간표를 확인하고 출결 상태를 조회할 수 있도록 만드는 모바일 중심 웹 서비스입니다. 출석 확인부터 공지사항과 문의까지 한곳에서 이용할 수 있도록 백석대학교 스마트 출결 UI를 개선하는 것을 목표로 합니다.
 
-> Java 응용 1조 프로젝트 · 개발 중인 서비스입니다. 팀원 학번을 사용하며 수강 시간표는 예시 데이터입니다.
+> Java 응용 1조 프로젝트입니다. 팀원 학번을 사용하며 수강 시간표는 예시 데이터입니다.
 
 ## 👥 팀 소개
 
@@ -22,31 +22,28 @@
 
 ## ✨ 주요 기능
 
-다음은 설계와 와이어프레임을 바탕으로 한 **개발 목표**이며, 모두 구현된 상태는 아닙니다.
+로그인한 학생을 기준으로 다음 기능을 제공합니다.
 
-1. **출석체크 홈**: 오늘의 수업, 강의실, 교수, 출석 가능 시간과 상태 확인 및 출석 처리.
-2. **시간표와 출결조회**: 수강 강의 목록, 요일별 시간표, 강의별 출결 내역 조회.
-3. **Q&A · FAQ**: 자주 묻는 질문 검색과 문의 확인.
+1. **출석체크 홈**: 오늘의 수업, 강의실, 출석 가능 시간과 상태 확인, 출석·중간·퇴실체크.
+2. **시간표와 출결조회**: 요일별 그리드 시간표, 학기 선택, 사이버 강의 표시, 강의별 출결 내역 조회와 이의신청.
+3. **Q&A · FAQ**: 자주 묻는 질문 검색, 문의 작성과 사진 첨부, 내 문의내역 확인.
 4. **공지사항 · 환경설정**: 공지 조회, 사용자 설정 및 추가 메뉴 제공.
 
-현재 화면 이동과 시간표 UI, 테스트 학생의 개발용 시간표 조회가 연결되어 있습니다. 로그인·실제 출석 처리·게시판·알림과 실제 사용자 기준 화면-DB 연동은 추가 구현이 필요합니다.
-
-로그인과 토큰 검증은 정식 사용자별 시간표·출결 및 인증이 필요한 게시판 연동의 선행 작업입니다. 각 화면과 게시판의 기본 기능은 인증 구현과 병행해 개발할 수 있습니다.
+로그인하면 서버가 발급한 토큰으로 본인의 시간표, 출결, 문의 내역을 불러오고, 출석체크와 문의·이의신청 내용은 DB에 저장합니다.
 
 ## 🛠 기술 스택
 
 | 구분 | 기술 |
 |---|---|
 | 프런트엔드 | React 19, Vite, React Router, Tailwind CSS |
-| 백엔드 | Java 17, Spring Boot 3.5, Maven, Spring JDBC, Lombok, Spring Security Crypto |
+| 백엔드 | Java 17, Spring Boot 3.5, Maven, Spring JDBC, Lombok, Spring Security Crypto, JWT |
 | 데이터베이스 | MySQL 8.0, Docker Compose |
 | 디자인 · 협업 | [Figma 와이어프레임](https://www.figma.com/design/iVCLV3QNbnRWf9CjSYebCy/1%EC%A1%B0_UI?node-id=2-5593), Git, GitHub |
 
 ## 🏗 시스템 구조
 
 ```text
-목표: React 화면 → API 요청 → 컨트롤러 → 서비스 → DB 접근 → MySQL
-현재: 개발용 시간표만 화면과 DB 조회가 연결됨
+React 화면 → API 요청 → 컨트롤러 → 서비스 → DB 접근 → MySQL
 ```
 
 SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHub에서 볼 수 있도록 `catalog/`에 나누어 저장합니다.
@@ -56,17 +53,19 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 | 담당 | 화면에서 서버까지 확인할 경로 |
 |---|---|
 | 유다연 · 공통·홈 | `src/App.jsx` → `src/components/Navbar.jsx`, `src/pages/Home.jsx` → `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/StudentController.java`, `StudentService.java` |
-| 이은아 · 시간표·출결 | `src/pages/TimetablePage.jsx` → `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/DevelopmentTimetableController.java` → MySQL. 정식 API는 `TimetableController.java` → `TimetableService.java` → `StudentDataRepository.java`를 연결해야 함 |
-| 김건우 · Q&A·FAQ | `src/pages/QnA.jsx` → `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/PostController.java` → `PostService.java` → `PostRepository.java` 연결 필요 |
-| 박지연 · 공지·설정·더보기 | `src/pages/Notice.jsx`, `Settings.jsx`, `More.jsx` → `src/api/apiClient.js` → 백엔드 `PostController.java`, `StudentController.java`, `NotificationController.java`와 각 서비스 연결 필요 |
-| 유다연 · 로그인 | `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/auth/AuthController.java` → `AuthService.java` → `UserCredentialsRepository.java` 연결 필요 |
-
-위 경로는 담당자가 확인할 파일입니다. 개발용 시간표를 제외한 서비스 연결과 로그인 인증은 아직 미구현입니다.
+| 이은아 · 시간표·출결 | `src/pages/TimetablePage.jsx` → `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/TimetableController.java` → `TimetableService.java` → `StudentDataRepository.java` |
+| 김건우 · Q&A·FAQ | `src/pages/QnA.jsx` → `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/PostController.java` → `PostService.java` → `PostRepository.java` |
+| 박지연 · 공지·설정·더보기 | `src/pages/Notice.jsx`, `Settings.jsx`, `More.jsx` → `src/api/apiClient.js` → 백엔드 `PostController.java`, `StudentController.java`와 각 서비스 |
+| 유다연 · 로그인 | `src/pages/Login.jsx` → `src/api/apiClient.js` → `backend/src/main/java/kr/ac/bu/attendance/auth/AuthController.java` → `AuthService.java` → `UserCredentialsRepository.java` |
 
 ## 📁 폴더 구조
 
 ```text
 📁 smart-attendance/
+├── 📁 .github/
+│   ├── 📁 workflows/
+│   │   └── 📄 ci.yml
+│   └── 📄 CODEOWNERS
 ├── 📁 backend/ — 백엔드
 │   ├── 📁 src/
 │   │   ├── 📁 main/
@@ -78,17 +77,23 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 │   │   │   │                   ├── 📁 auth/ — 로그인 · 유다연
 │   │   │   │                   │   ├── 📄 AuthController.java
 │   │   │   │                   │   ├── 📄 AuthService.java
+│   │   │   │                   │   ├── 📄 CurrentUser.java — 로그인한 사용자 확인
+│   │   │   │                   │   ├── 📄 JwtTokenService.java — 로그인 토큰 발급·검증
 │   │   │   │                   │   ├── 📄 PasswordConfig.java
 │   │   │   │                   │   ├── 📄 PasswordService.java
 │   │   │   │                   │   └── 📄 UserCredentialsRepository.java
 │   │   │   │                   ├── 📄 ApiContracts.java
 │   │   │   │                   ├── 📄 ApiErrors.java
 │   │   │   │                   ├── 📄 AttendanceApplication.java
+│   │   │   │                   ├── 📄 AttendanceCheckController.java — 출석·중간·퇴실체크 API
+│   │   │   │                   ├── 📄 AttendanceCheckRepository.java — 출석·중간·퇴실체크 DB 접근
+│   │   │   │                   ├── 📄 AttendanceCheckService.java — 출석·중간·퇴실체크 서비스
 │   │   │   │                   ├── 📄 DevelopmentTimetableController.java — 개발용 조회 · 이은아
 │   │   │   │                   ├── 📄 NotificationController.java — 알림 API · 박지연
 │   │   │   │                   ├── 📄 NotificationRepository.java — 알림 DB 접근 · 박지연
 │   │   │   │                   ├── 📄 NotificationService.java — 알림 서비스 · 박지연
 │   │   │   │                   ├── 📄 PendingFeature.java
+│   │   │   │                   ├── 📄 PostAttachmentStorage.java — 첨부 사진 저장
 │   │   │   │                   ├── 📄 PostController.java — 게시판 API · 김건우/박지연
 │   │   │   │                   ├── 📄 PostRepository.java — 게시판 DB 접근 · 김건우/박지연
 │   │   │   │                   ├── 📄 PostService.java — 게시판 서비스 · 김건우/박지연
@@ -98,17 +103,29 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 │   │   │   │                   ├── 📄 TimetableController.java — 시간표·출결 API · 이은아
 │   │   │   │                   └── 📄 TimetableService.java — 시간표·출결 서비스 · 이은아
 │   │   │   └── 📁 resources/
-│   │   │       ├── 📄 application-dev.properties
-│   │   │       ├── 📄 application.properties
-│   │   │       ├── 📁 catalog/
+│   │   │       ├── 📁 catalog/ — 강좌 원본 목록
 │   │   │       │   ├── 📄 course_catalog_01.sql
 │   │   │       │   ├── 📄 course_catalog_02.sql
 │   │   │       │   ├── 📄 course_catalog_03.sql
 │   │   │       │   └── 📄 course_catalog_04.sql
-│   │   │       ├── 📁 db-updates/
-│   │   │       │   └── 📄 001_student_constraints.sql
-│   │   │       ├── 📄 demo-timetable.sql — 예시 시간표
+│   │   │       ├── 📁 db-updates/ — 번호 순서대로 적용하는 DB 변경
+│   │   │       │   ├── 📄 001_student_constraints.sql
+│   │   │       │   ├── 📄 002_user_student_type.sql
+│   │   │       │   ├── 📄 003_design_constraints_indexes.sql
+│   │   │       │   ├── 📄 004_demo_attendance.sql
+│   │   │       │   ├── 📄 005_demo_checkin_events.sql
+│   │   │       │   ├── 📄 006_demo_student_passwords.sql
+│   │   │       │   ├── 📄 007_attendance_check_types.sql
+│   │   │       │   ├── 📄 008_demo_past_terms.sql
+│   │   │       │   ├── 📄 009_attendance_inquiries.sql
+│   │   │       │   ├── 📄 010_demo_past_attendance.sql
+│   │   │       │   ├── 📄 011_current_term_calendar.sql
+│   │   │       │   ├── 📄 012_demo_current_present.sql
+│   │   │       │   └── 📄 013_demo_cyber_course.sql
+│   │   │       ├── 📄 application-dev.properties
+│   │   │       ├── 📄 application.properties
 │   │   │       ├── 📄 demo-data.sql — 테스트 데이터
+│   │   │       ├── 📄 demo-timetable.sql — 예시 시간표
 │   │   │       └── 📄 schema.sql — DB 테이블 구조
 │   │   └── 📁 test/
 │   │       └── 📁 java/
@@ -117,8 +134,16 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 │   │                   └── 📁 bu/
 │   │                       └── 📁 attendance/
 │   │                           ├── 📁 auth/ — 로그인 · 유다연
+│   │                           │   ├── 📄 AuthServiceTest.java
+│   │                           │   ├── 📄 JwtTokenServiceTest.java
 │   │                           │   └── 📄 PasswordServiceTest.java
-│   │                           └── 📄 DatabaseReadIntegrationTest.java
+│   │                           ├── 📄 AttendanceCalendarIntegrationTest.java
+│   │                           ├── 📄 AttendanceCheckServiceTest.java
+│   │                           ├── 📄 AttendanceStatusTest.java
+│   │                           ├── 📄 DatabaseReadIntegrationTest.java
+│   │                           ├── 📄 PostServiceTest.java
+│   │                           ├── 📄 StudentServiceTest.java
+│   │                           └── 📄 TimetableServiceTest.java
 │   ├── 📄 pom.xml
 │   └── 📄 README.md — 백엔드 구조
 ├── 📁 docs/ — 개발 환경 안내
@@ -130,20 +155,55 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 │   ├── 📁 api/
 │   │   └── 📄 apiClient.js — 공통 API 요청
 │   ├── 📁 assets/
+│   │   ├── 📁 attendance/ — 출결 상세 아이콘 · 이은아
+│   │   │   ├── 📄 back.svg
+│   │   │   └── 📄 refresh.svg
 │   │   ├── 📄 hero.png
 │   │   ├── 📄 react.svg
 │   │   └── 📄 vite.svg
+│   ├── 📁 auth/ — 로그인 상태 관리 · 유다연
+│   │   ├── 📄 AuthProvider.jsx — 로그인 상태·JWT 보관 · 유다연
+│   │   ├── 📄 RequireAuth.jsx — 로그인 필요 경로 보호 · 유다연
+│   │   ├── 📄 token.js — 토큰 저장·만료 확인 · 유다연
+│   │   └── 📄 useAuth.js — 로그인 정보 훅 · 유다연
 │   ├── 📁 components/
-│   │   └── 📄 Navbar.jsx — 공통 메뉴 · 유다연
+│   │   ├── 📁 attendance/
+│   │   │   └── 📄 AttendanceDetail.jsx — 출결 상세 화면 · 이은아
+│   │   ├── 📁 more/
+│   │   │   ├── 📄 AttendanceTest.jsx
+│   │   │   └── 📄 BeaconSensitivity.jsx
+│   │   ├── 📁 notice/
+│   │   │   ├── 📄 NoticeDetail.jsx — 공지 상세
+│   │   │   └── 📄 NoticeList.jsx — 공지 목록
+│   │   ├── 📁 qna/
+│   │   │   ├── 📄 InquiryFormView.jsx — 문의·이의신청 작성
+│   │   │   ├── 📄 MyInquiriesView.jsx — 내 문의내역
+│   │   │   ├── 📄 PostListView.jsx — 게시글 목록
+│   │   │   └── 📄 qnaUtils.js
+│   │   ├── 📁 settings/
+│   │   │   ├── 📄 AppReset.jsx
+│   │   │   ├── 📄 DeviceChange.jsx
+│   │   │   ├── 📄 PushSettings.jsx
+│   │   │   └── 📄 SubPageHeader.jsx
+│   │   ├── 📄 Navbar.jsx — 공통 메뉴 · 유다연
+│   │   └── 📄 TermSheet.jsx — 학기 선택
 │   ├── 📁 domain/
+│   │   ├── 📄 apiMappers.js — API 응답 → 도메인 규격 변환 · 유다연
 │   │   ├── 📄 attendance.js
+│   │   ├── 📄 bluetooth.js
+│   │   ├── 📄 notice.js
 │   │   ├── 📄 post.js
+│   │   ├── 📄 settings.js
 │   │   ├── 📄 timetable.js
 │   │   ├── 📄 timetableMapper.js — 시간표 데이터 변환 · 이은아
+│   │   ├── 📄 timetableRequests.js — 시간표·출결 요청 · 이은아
 │   │   ├── 📄 timetableScale.js — 시간표 시간축 · 이은아
+│   │   ├── 📄 timetableSelection.js — 선택한 수업 시간 확인 · 이은아
+│   │   ├── 📄 todaySchedule.js — 학기와 오늘 강의 계산
 │   │   └── 📄 user.js
 │   ├── 📁 pages/
 │   │   ├── 📄 Home.jsx — 홈 · 유다연
+│   │   ├── 📄 Login.jsx — 로그인 · 유다연
 │   │   ├── 📄 More.jsx — 더보기 · 박지연
 │   │   ├── 📄 Notice.jsx — 공지 · 박지연
 │   │   ├── 📄 QnA.jsx — Q&A·FAQ · 김건우
@@ -156,8 +216,13 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 │   ├── 📄 main.jsx
 │   └── 📄 README.md — 프런트엔드 구조
 ├── 📁 test/
+│   ├── 📄 notice.test.js
+│   ├── 📄 settings.test.js
 │   ├── 📄 timetableMapper.test.js
-│   └── 📄 timetableScale.test.js
+│   ├── 📄 timetableRequests.test.js
+│   ├── 📄 timetableScale.test.js
+│   ├── 📄 timetableSelection.test.js
+│   └── 📄 todaySchedule.test.js
 ├── 📁 tools/
 │   ├── 📄 db-update.sh — 공통 DB 변경 적용
 │   └── 📄 export_course_catalog.py
@@ -178,22 +243,24 @@ SQL은 `backend/src/main/resources/` 아래에 있으며, 강좌 목록은 GitHu
 
 | 영역 | 프런트엔드 | 백엔드 |
 |---|---|---|
-| 공통 · 홈 | `src/components/Navbar.jsx`, `src/pages/Home.jsx`, `src/domain/` | `ApiContracts.java`, `ApiErrors.java`, `StudentController.java`, `StudentService.java` |
-| 시간표 · 출결 | `src/pages/Timetable.jsx`, `src/pages/TimetablePage.jsx`, `src/domain/timetable*.js` | `DevelopmentTimetableController.java`, `TimetableController.java`, `TimetableService.java` |
+| 공통 · 홈 | `src/components/Navbar.jsx`, `src/pages/Home.jsx`, `src/domain/` | `ApiContracts.java`, `ApiErrors.java`, `StudentController.java`, `StudentService.java`, `AttendanceCheckController.java`, `AttendanceCheckService.java` |
+| 시간표 · 출결 | `src/pages/Timetable.jsx`, `src/pages/TimetablePage.jsx`, `src/components/attendance/`, `src/domain/timetable*.js` | `TimetableController.java`, `TimetableService.java`, `StudentDataRepository.java` |
 | Q&A · FAQ | `src/pages/QnA.jsx` | `PostController.java`, `PostService.java` |
-| 공지 · 설정 · 더보기 | `src/pages/Notice.jsx`, `Settings.jsx`, `More.jsx` | `PostController.java`, `StudentController.java`, `NotificationController.java` 및 각 서비스 |
-| 로그인 | `src/api/apiClient.js` | `backend/src/main/java/kr/ac/bu/attendance/auth/` |
+| 공지 · 설정 · 더보기 | `src/pages/Notice.jsx`, `Settings.jsx`, `More.jsx` | `PostController.java`, `StudentController.java` 및 각 서비스 |
+| 로그인 | `src/pages/Login.jsx`, `src/auth/` | `backend/src/main/java/kr/ac/bu/attendance/auth/` |
 
-아래 API는 로그인 토큰(`Authorization: Bearer ...`)으로 동작합니다. 알림 목록(`GET /api/notifications`)만 아직 501을 반환하는 미구현 뼈대입니다. 자세한 요청·응답은 `docs/DEVELOPMENT.md`를 참고합니다. 요청·응답 타입은 `ApiContracts.java`, 프론트 요청 함수는 `src/api/apiClient.js`에서 확인할 수 있습니다.
+아래 API는 로그인 토큰(`Authorization: Bearer ...`)으로 동작합니다. 자세한 요청·응답은 `docs/DEVELOPMENT.md`를 참고합니다. 요청·응답 타입은 `ApiContracts.java`, 프론트 요청 함수는 `src/api/apiClient.js`에서 확인할 수 있습니다.
 
 | 담당 | API | 요청 및 응답 |
 |---|---|---|
-| 공통 · 홈 | `GET /api/me` | 학생 정보 `Student` |
+| 공통 · 홈 | `GET /api/me`, `GET /api/me/terms` | 학생 정보 `Student`; 수강한 학기 목록 |
 | 시간표 · 출결 | `GET /api/me/timetable?year=2026&term=2` | `Course` 목록 |
 | 시간표 · 출결 | `GET /api/me/attendance?offeringId=1` | 선택적 강좌 ID, `Attendance` 목록 |
-| 시간표 · 출결 | `POST /api/attendance/{sessionId}/check-in` | `CheckInResult` |
-| Q&A · FAQ / 공지 | `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts` | 목록 필터 `type`, `faq`, `query`; 작성 `CreatePostRequest`; 응답 `Post` |
-| 설정 · 알림 | `PATCH /api/me/settings`, `GET /api/notifications` | `SettingsRequest` → `Settings`; `Notification` 목록 |
+| 출석체크 | `POST /api/attendance/{sessionId}/check-in` | `CheckInResult` |
+| 출석체크 | `POST /api/attendance/{sessionId}/checks`, `GET /api/me/attendance-checks` | 중간·퇴실체크와 인증출석 요청 `type`; 내 체크 기록 |
+| Q&A · FAQ / 공지 | `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts`, `DELETE /api/posts/{postId}` | 목록 필터 `type`, `faq`, `query`, `mine`, `answered`; 작성 `CreatePostRequest`; 응답 `Post` |
+| Q&A · FAQ / 공지 | `POST /api/posts/{postId}/attachments`, `GET /api/posts/{postId}/attachments/{attachmentId}` | 첨부 사진 업로드·조회 |
+| 설정 | `PATCH /api/me/settings` | `SettingsRequest` → `Settings` |
 | 로그인 | `POST /api/auth/login` | 학번 `studentNo`, 비밀번호 `password` → 토큰 응답; 담당자 유다연 |
 
 로그인하면 서버가 JWT 토큰을 발급하고, 인증이 필요한 API는 서버에서 토큰을 검증합니다.
@@ -261,7 +328,7 @@ npm ci
 npm run dev
 ```
 
-브라우저에서 Vite가 안내하는 주소(기본 `http://localhost:5173`)를 엽니다. 개발 환경의 `/api` 요청은 `127.0.0.1:8080`으로 전달됩니다. 서버와 DB를 함께 실행하면 시간표에서 테스트 학생의 수강 강좌를 확인할 수 있습니다. 상세 API는 [개발 환경 안내](docs/DEVELOPMENT.md)를 확인하세요.
+브라우저에서 Vite가 안내하는 주소(기본 `http://localhost:5173`)를 엽니다. 개발 환경의 `/api` 요청은 `127.0.0.1:8080`으로 전달됩니다. 서버와 DB를 함께 실행한 뒤 로컬 테스트 계정으로 로그인하면 시간표와 출결을 확인할 수 있습니다. 테스트 계정과 상세 API는 [개발 환경 안내](docs/DEVELOPMENT.md)를 확인하세요.
 
 ### Git Bash 실행
 
@@ -296,8 +363,6 @@ docker compose version
 ```
 
 이미 `~/.docker/cli-plugins/docker-compose`가 있으면 기존 파일을 확인하고 링크 생성은 생략합니다. 프로젝트를 복제한 후 `cp -n .env.example .env`, `.env`의 비밀번호 설정, `docker compose up -d`를 실행합니다. 백엔드와 프런트 명령은 위 안내와 같습니다. DB 업데이트 스크립트는 Git Bash의 `sha256sum` 또는 macOS의 `shasum`을 사용합니다.
-
-개발용 시간표는 기본적으로 `20232656`을 조회합니다. 별도의 로컬 학생 번호를 사용하려면 저장소 루트에 Git에 포함되지 않는 `.env.local`을 만들고 `VITE_DEV_STUDENT_NO=학생번호`를 입력한 뒤 프런트 서버를 다시 시작합니다. 이 값은 브라우저에 노출되므로 비밀번호나 비밀값을 넣지 마세요. 해당 학생과 수강 데이터는 각자의 로컬 DB에 별도로 있어야 합니다.
 
 ## 🌿 브랜치 운영
 
