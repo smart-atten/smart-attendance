@@ -58,7 +58,7 @@ function ResultView({ item, state, devices, error, onRetry, onBack }) {
             </span>
             <p className="mt-4 text-[15px] font-semibold text-green-700">블루투스 신호 {devices.length}개를 감지했습니다.</p>
             <p className="mt-1 text-[12px] text-gray-500">가장 강한 신호: {devices[0].name} ({devices[0].rssi} dBm)</p>
-            <p className="mt-3 text-[11px] text-gray-400">실제 출석 인정 여부는 강의실 단말기 정보가 서버에 등록된 뒤 확인할 수 있습니다.</p>
+            <p className="mt-3 text-[11px] text-gray-400">신호 검색 결과이며, 출석으로 기록되지 않습니다.</p>
           </div>
         ) : (
           <div className="py-8 text-center">

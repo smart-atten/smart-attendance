@@ -59,6 +59,7 @@ const CATEGORY_KEYWORDS = [
 ];
 
 export function inferCategory(post) {
+  if (post.related_session_id != null || post.relatedSessionId != null) return '이의신청';
   if (post.category) return post.category;
   const text = `${post.title ?? ''} ${post.body ?? ''}`;
   return CATEGORY_KEYWORDS.find((item) => item.pattern.test(text))?.category ?? '출결 확인';
@@ -76,6 +77,7 @@ export function normalizePost(row, categoryHint) {
     author_display_name: isAnonymous ? '익명' : rawAuthor || '학생',
     is_anonymous: isAnonymous,
     is_faq: Boolean(row.is_faq ?? row.faq),
+    related_session_id: row.related_session_id ?? row.relatedSessionId ?? null,
     answer_body: row.answer_body ?? row.answerBody ?? null,
     answered_at: row.answered_at ?? row.answeredAt ?? null,
     created_at: row.created_at ?? row.createdAt ?? new Date().toISOString(),

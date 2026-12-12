@@ -15,6 +15,10 @@ export function buildTodayItems(sessions, courses, today) {
   const todayKey = toDateKey(today);
   const weekday = today.getDay() === 0 ? 7 : today.getDay();
   const courseById = new Map(courses.map((course) => [course.offering_id, course]));
+  const termSessions = sessions.filter((session) => courseById.has(session.offering_id));
+  const lastDate = termSessions.map((session) => session.session_date).sort().at(-1);
+  if (lastDate && todayKey > lastDate) return [];
+
   const items = [];
   const coveredSlots = new Set();
 
@@ -36,4 +40,40 @@ export function buildTodayItems(sessions, courses, today) {
     }
   }
   return items.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+// 가장 마지막 회차의 DB 주차를 기준으로 현재 주차를 계산합니다.
+export function academicWeek(sessions, courses, date) {
+  const courseIds = new Set(courses.map((course) => course.offering_id));
+  const last = sessions.filter((session) => courseIds.has(session.offering_id))
+    .sort((a, b) => b.session_date.localeCompare(a.session_date))[0];
+  if (!last) return null;
+  const day = new Date(last.session_date + 'T00:00:00Z');
+  const weekday = day.getUTCDay() || 7;
+  const lastMonday = day.getTime() - (weekday - 1) * 86400000;
+  const today = Date.parse(toDateKey(date) + 'T00:00:00Z');
+  const week = last.week_no + Math.floor((today - lastMonday) / (7 * 86400000));
+  return week < 1 ? null : Math.min(15, week);
+}
+
+export function liveAttendanceStatus(session, now) {
+  if (session.checked_in_at) {
+    return new Date(session.checked_in_at).getTime() > new Date(session.starts_at).getTime() + 10 * 60000
+      ? 'LATE' : 'PRESENT';
+  }
+  return now.getTime() >= new Date(session.ends_at).getTime() ? 'ABSENT' : 'PENDING';
+}
+
+export function canCheckAttendance(session, type, marks, now) {
+  if (!session || marks[type]) return false;
+  const time = now.getTime();
+  const starts = new Date(session.starts_at).getTime();
+  const ends = new Date(session.ends_at).getTime();
+  if (type === 'attend') {
+    return time >= Math.max(starts, new Date(session.checkin_open_at).getTime())
+      && time < Math.min(ends, new Date(session.checkin_close_at).getTime());
+  }
+  if (type === 'mid') return Boolean(marks.attend) && time >= starts && time <= ends;
+  if (type === 'exit') return Boolean(marks.attend) && time >= starts && time <= ends + 10 * 60000;
+  return ['LATE', 'ABSENT'].includes(liveAttendanceStatus(session, now));
 }

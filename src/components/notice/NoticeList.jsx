@@ -48,7 +48,6 @@ function NoticeRow({ notice, isRead, isFavorite, onToggleFavorite, onOpen }) {
 export default function NoticeList({
   state,
   notices,
-  usingDemo,
   query,
   onQueryChange,
   filter,
@@ -111,10 +110,6 @@ export default function NoticeList({
           );
         })}
       </div>
-
-      {usingDemo && state !== 'loading' && (
-        <p className="px-4 py-1.5 text-[11px] text-amber-700 bg-amber-50">등록된 공지가 없어 화면 확인용 예시 공지를 표시합니다.</p>
-      )}
 
       {state === 'loading' ? (
         <p className="p-6 text-center text-sm text-gray-500" role="status">공지사항을 불러오는 중입니다.</p>

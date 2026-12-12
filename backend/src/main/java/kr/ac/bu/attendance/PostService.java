@@ -93,7 +93,24 @@ class PostService {
         }
 
         long authorId = resolveAuthorId(devStudentNo);
-        long postId = postRepository.insertPost(authorId, postType, title, body, request.anonymous());
+        if (request.relatedSessionId() == null) {
+            return getPost(postRepository.insertPost(authorId, postType, title, body, request.anonymous()));
+        }
+        // 회차가 연결된 문의는 JWT로 인증한 본인 수강 회차만 접수합니다.
+        authorId = currentUser.require().userId();
+        long sessionId;
+        try {
+            sessionId = Long.parseLong(request.relatedSessionId());
+            if (sessionId <= 0) throw new NumberFormatException();
+        } catch (NumberFormatException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수업 회차 ID가 올바르지 않습니다.");
+        }
+        if (!postRepository.lockEnrolledSession(authorId, sessionId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "수강 중인 수업 회차가 아닙니다.");
+        }
+        var existing = postRepository.findSessionInquiry(authorId, sessionId);
+        if (existing.isPresent()) return getPost(existing.get());
+        long postId = postRepository.insertPost(authorId, postType, title, body, request.anonymous(), sessionId);
         return getPost(postId);
     }
 
@@ -194,7 +211,8 @@ class PostService {
                 asString(row.get("answer_body")),
                 toOffsetDateTime(row.get("answered_at")),
                 toOffsetDateTime(row.get("created_at")),
-                attachmentsByPost.getOrDefault(postId, Collections.emptyList()));
+                attachmentsByPost.getOrDefault(postId, Collections.emptyList()),
+                asString(row.get("related_session_id")));
         }).toList();
     }
 

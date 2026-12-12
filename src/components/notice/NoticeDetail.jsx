@@ -58,7 +58,7 @@ function AttachmentItem({ file }) {
           </svg>
         </a>
       ) : (
-        <span className="text-[11px] text-gray-400">준비 중</span>
+        <span className="text-[11px] text-gray-400">다운로드 불가</span>
       )}
     </li>
   );

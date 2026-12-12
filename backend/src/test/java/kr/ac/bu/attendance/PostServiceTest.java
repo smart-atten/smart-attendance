@@ -222,6 +222,70 @@ class PostServiceTest {
         assertEquals(HttpStatus.FORBIDDEN, forbidden.getStatusCode());
     }
 
+
+    @Test
+    void sessionInquiryRequiresEnrolledSessionAndRejectsInvalidId() {
+        var current = mock(kr.ac.bu.attendance.auth.CurrentUser.class);
+        var user = new kr.ac.bu.attendance.auth.JwtTokenService.AuthUser(2L, "20221149");
+        when(current.find()).thenReturn(Optional.of(user));
+        when(current.require()).thenReturn(user);
+        var service = new PostService(postRepository, studentRepository, attachmentStorage, environment, current);
+
+        var invalid = assertThrows(ResponseStatusException.class, () -> service.createPost(null,
+            new ApiContracts.CreatePostRequest("QUESTION", "이의신청", "사유", false, "invalid")));
+        assertEquals(HttpStatus.BAD_REQUEST, invalid.getStatusCode());
+
+        when(postRepository.lockEnrolledSession(2L, 42L)).thenReturn(false);
+        var forbidden = assertThrows(ResponseStatusException.class, () -> service.createPost(null,
+            new ApiContracts.CreatePostRequest("QUESTION", "이의신청", "사유", false, "42")));
+        assertEquals(HttpStatus.NOT_FOUND, forbidden.getStatusCode());
+        verify(postRepository, never()).insertPost(anyLong(), anyString(), anyString(), anyString(), anyBoolean(), any());
+    }
+
+    @Test
+    void sessionInquiryRetryReturnsExistingPost() {
+        var current = mock(kr.ac.bu.attendance.auth.CurrentUser.class);
+        var user = new kr.ac.bu.attendance.auth.JwtTokenService.AuthUser(2L, "20221149");
+        when(current.find()).thenReturn(Optional.of(user));
+        when(current.require()).thenReturn(user);
+        var service = new PostService(postRepository, studentRepository, attachmentStorage, environment, current);
+        when(postRepository.lockEnrolledSession(2L, 42L)).thenReturn(true);
+        when(postRepository.findSessionInquiry(2L, 42L)).thenReturn(Optional.of(99L));
+        var row = new HashMap<String, Object>();
+        row.put("post_id", 99L);
+        row.put("related_session_id", 42L);
+        when(postRepository.findPost(99L)).thenReturn(Optional.of(row));
+        when(postRepository.findAttachmentsByPostIds(List.of(99L))).thenReturn(List.of());
+
+        var result = service.createPost(null,
+            new ApiContracts.CreatePostRequest("QUESTION", "이의신청", "사유", false, "42"));
+
+        assertEquals("99", result.postId());
+        assertEquals("42", result.relatedSessionId());
+        verify(postRepository, never()).insertPost(anyLong(), anyString(), anyString(), anyString(), anyBoolean(), any());
+    }
+
+    @Test
+    void newSessionInquirySavesValidatedSessionId() {
+        var current = mock(kr.ac.bu.attendance.auth.CurrentUser.class);
+        var user = new kr.ac.bu.attendance.auth.JwtTokenService.AuthUser(2L, "20221149");
+        when(current.find()).thenReturn(Optional.of(user));
+        when(current.require()).thenReturn(user);
+        var service = new PostService(postRepository, studentRepository, attachmentStorage, environment, current);
+        when(postRepository.lockEnrolledSession(2L, 42L)).thenReturn(true);
+        when(postRepository.findSessionInquiry(2L, 42L)).thenReturn(Optional.empty());
+        when(postRepository.insertPost(2L, "QUESTION", "이의신청", "사유", false, 42L)).thenReturn(99L);
+        var row = new HashMap<String, Object>();
+        row.put("post_id", 99L);
+        row.put("related_session_id", 42L);
+        when(postRepository.findPost(99L)).thenReturn(Optional.of(row));
+        when(postRepository.findAttachmentsByPostIds(List.of(99L))).thenReturn(List.of());
+
+        assertEquals("42", service.createPost(null,
+            new ApiContracts.CreatePostRequest("QUESTION", "이의신청", "사유", false, "42")).relatedSessionId());
+        verify(postRepository).insertPost(2L, "QUESTION", "이의신청", "사유", false, 42L);
+    }
+
     private static kr.ac.bu.attendance.auth.CurrentUser noTokenUser() {
         return new kr.ac.bu.attendance.auth.CurrentUser(
             new kr.ac.bu.attendance.auth.JwtTokenService("test-secret-test-secret-test-secret", 3600));

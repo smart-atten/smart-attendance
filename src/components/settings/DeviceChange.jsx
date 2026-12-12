@@ -62,11 +62,10 @@ export default function DeviceChange({ onBack }) {
               <path d="M5 13l4 4L19 7" />
             </svg>
           </span>
-          <h2 className="mt-4 text-[17px] font-semibold text-gray-900">기기 변경 신청이 접수되었습니다</h2>
+          <h2 className="mt-4 text-[17px] font-semibold text-gray-900">기기 변경 신청 내용을 저장했습니다</h2>
           <p className="mt-2 text-[13px] text-gray-600 leading-relaxed">
-            학사운영팀 승인 후 새 기기로 다시 로그인하면 출결 인증 기기로 등록됩니다.
+            저장한 내용은 이 기기에서만 확인할 수 있으며, 기기 변경이 접수되거나 승인된 상태는 아닙니다.
           </p>
-          <p className="mt-1 text-[11px] text-amber-700">서버 연동 전이라 신청 내역은 이 기기에만 저장됩니다.</p>
           <button type="button" onClick={onBack} className="mt-6 h-11 w-full rounded-lg bg-[#0B338F] text-white text-[14px] font-medium">
             환경설정으로 돌아가기
           </button>
@@ -139,18 +138,18 @@ export default function DeviceChange({ onBack }) {
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700" role="alert">{error}</p>}
 
         <button type="submit" className="h-11 w-full rounded-lg bg-[#0B338F] text-white text-[14px] font-medium disabled:opacity-50" disabled={remaining === 0}>
-          기기 변경 신청하기
+          신청 내용 저장하기
         </button>
 
         {myRequests.length > 0 && (
           <section>
-            <h2 className="px-1 pb-2 text-[14px] font-semibold text-gray-900">신청 내역</h2>
+            <h2 className="px-1 pb-2 text-[14px] font-semibold text-gray-900">저장한 신청 내역</h2>
             <ul className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
               {myRequests.map((request) => (
                 <li key={request.request_id} className="px-4 py-3 text-[12px]">
                   <div className="flex justify-between">
                     <span className="text-gray-800">{DEVICE_CHANGE_REASONS.find((r) => r.value === request.reason)?.label}</span>
-                    <span className="text-amber-600 font-medium">접수 대기</span>
+                    <span className="text-amber-600 font-medium">이 기기에 저장됨</span>
                   </div>
                   <p className="text-gray-400 mt-0.5">{formatNoticeDateTime(request.requested_at)} · {request.device}</p>
                 </li>

@@ -7,7 +7,7 @@ import SubPageHeader from './SubPageHeader.jsx';
 const RESET_GROUPS = [
   { title: '계정 및 인증 정보', description: '로그인 연결 정보', items: ['자동 로그인 세션 및 인증 토큰'] },
   { title: '공지사항 기록', description: '이 기기에서 표시한 공지 상태', items: ['공지 즐겨찾기 목록', '공지 읽음 표시'] },
-  { title: '환경 설정', description: '이 기기에 저장된 개인화 설정', items: ['세부 푸시 알림 수신 설정', '폰 변경 신청 임시 내역'] },
+  { title: '환경 설정', description: '이 기기에 저장된 개인화 설정', items: ['세부 푸시 알림 수신 설정', '이 기기에 저장한 폰 변경 신청 내용'] },
 ];
 
 // SCR-015 앱 초기화: 이 앱이 브라우저에 저장한 값(smart-attendance.*)을 지우고 로그아웃합니다.
@@ -43,12 +43,12 @@ export default function AppReset({ onBack }) {
         </section>
 
         <section className="rounded-xl bg-blue-50/70 border border-blue-100 px-4 py-3">
-          <p className="text-[13px] font-medium text-[#0B2A6F]">서버 원본 데이터 보호 안내</p>
-          <p className="mt-0.5 text-[12px] text-gray-600">서버에 저장된 출결 이력, 시간표, 문의 글은 삭제되지 않습니다.</p>
+          <p className="text-[13px] font-medium text-[#0B2A6F]">삭제되지 않는 정보</p>
+          <p className="mt-0.5 text-[12px] text-gray-600">출결 이력, 시간표, 문의 글은 삭제되지 않습니다.</p>
         </section>
 
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[14px] font-semibold text-gray-900">삭제 대상 로컬 데이터</h2>
+          <h2 className="text-[14px] font-semibold text-gray-900">이 기기에서 삭제되는 정보</h2>
           <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] text-[#0B42A4]">총 {RESET_GROUPS.length}개 영역</span>
         </div>
 
@@ -86,7 +86,7 @@ export default function AppReset({ onBack }) {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center px-6" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title">
           <div className="w-full max-w-[320px] rounded-xl bg-white p-5 text-center">
             <h2 id="reset-dialog-title" className="text-[16px] font-semibold text-gray-900">정말 초기화할까요?</h2>
-            <p className="mt-2 text-[13px] text-gray-600">삭제한 로컬 데이터는 되돌릴 수 없으며, 로그인 화면으로 이동합니다.</p>
+            <p className="mt-2 text-[13px] text-gray-600">이 기기에서 삭제한 정보는 되돌릴 수 없으며, 로그인 화면으로 이동합니다.</p>
             <div className="mt-5 flex gap-2">
               <button type="button" onClick={() => setDialogOpen(false)} className="flex-1 h-10 rounded-lg bg-gray-100 text-[14px] text-gray-700">취소</button>
               <button type="button" onClick={reset} className="flex-1 h-10 rounded-lg bg-red-600 text-[14px] text-white">초기화</button>

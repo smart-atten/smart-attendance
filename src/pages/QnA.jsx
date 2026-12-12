@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   createPost,
   deletePost,
@@ -41,6 +41,10 @@ function SectionHeader({ emoji, title, onViewAll }) {
 
 export default function QnA() {
   const { session, handleApiError } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const inquiryDraft = location.state?.inquiryDraft;
+  const returnTo = location.state?.returnTo;
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view') ?? 'main';
 
@@ -178,6 +182,7 @@ export default function QnA() {
           title,
           body,
           anonymous,
+          ...(inquiryDraft?.relatedSessionId ? { relatedSessionId: inquiryDraft.relatedSessionId } : {}),
         },
       );
 
@@ -210,6 +215,7 @@ export default function QnA() {
       setMyPosts((prev) => [normalized, ...prev.filter((p) => p.post_id !== postId)]);
       setLastReceipt({
         receiptNo: formatReceiptNo(postId, created.createdAt),
+        relatedSessionId: created.relatedSessionId ?? null,
         category,
         title: created.title ?? title,
         createdAt: created.createdAt ?? new Date().toISOString(),
@@ -221,7 +227,7 @@ export default function QnA() {
         handleApiError(error);
         return;
       }
-      setSubmitError(error?.message || '문의 접수에 실패했습니다. 서버 상태를 확인해 주세요.');
+      setSubmitError(error?.message || '문의를 접수하지 못했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setSubmitting(false);
     }
@@ -262,7 +268,15 @@ export default function QnA() {
   if (view === 'write') {
     return (
       <InquiryFormView
-        onBack={() => navigateView('main')}
+        key={location.key}
+        initialDraft={inquiryDraft}
+        onBack={() => {
+          if (typeof returnTo === 'string' && returnTo.split('?')[0] === '/timetable') {
+            navigate(returnTo);
+          } else {
+            navigateView('main');
+          }
+        }}
         onSubmit={handleSubmitInquiry}
         submitting={submitting}
         serverError={submitError}

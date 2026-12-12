@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { DELIVERY_TYPE, WEEKDAY, WEEKDAY_LABELS } from "../domain/timetable.js";
 import { layoutDay, timetableRange } from "../domain/timetableScale.js";
@@ -70,7 +70,28 @@ function WeeklyTimetable({ courses, onSelect }) {
     ...new Set([...weekdays, ...blocks.map(({ slot }) => slot.weekday)]),
   ].sort((a, b) => a - b);
   const { start, end } = timetableRange(blocks.map(({ slot }) => slot));
-  const pixelsPerHour = 56;
+  const gridRef = useRef(null);
+  const [pixelsPerHour, setPixelsPerHour] = useState(64);
+
+  // 실제 열 너비와 글 높이에 맞춰 시간축을 늘려 과목명·강의실을 모두 표시합니다.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    function fitLabels() {
+      let required = 64;
+      for (const button of grid.querySelectorAll('[data-duration]')) {
+        const label = button.querySelector('[data-course-label]');
+        const fontSize = Math.max(9, Math.min(11, (button.clientWidth - 8) / 6));
+        button.style.fontSize = fontSize + 'px';
+        required = Math.max(required, Math.ceil((label.scrollHeight + 10) * 60 / Number(button.dataset.duration)));
+      }
+      setPixelsPerHour((previous) => previous === required ? previous : required);
+    }
+    fitLabels();
+    const observer = new ResizeObserver(fitLabels);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [courses]);
   const height = ((end - start) / 60) * pixelsPerHour;
   const hours = Array.from({ length: (end - start) / 60 + 1 }, (_, index) => start + index * 60);
   const coursesWithoutSlots = courses.filter(
@@ -82,6 +103,7 @@ function WeeklyTimetable({ courses, onSelect }) {
       <div className="overflow-hidden rounded-xl border border-gray-200">
           <div className="overflow-x-auto">
             <div
+              ref={gridRef}
               className="grid"
               style={{
                 gridTemplateColumns: `3rem repeat(${days.length}, minmax(3rem, 1fr))`,
@@ -113,7 +135,7 @@ function WeeklyTimetable({ courses, onSelect }) {
                     className="relative"
                     style={{
                       height,
-                      backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 55px, #e5e7eb 55px, #e5e7eb 56px)',
+                      backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${pixelsPerHour - 1}px, #e5e7eb ${pixelsPerHour - 1}px, #e5e7eb ${pixelsPerHour}px)`,
                     }}
                   >
                     {layoutDay(blocks.filter(({ slot }) => slot.weekday === day))
@@ -123,7 +145,9 @@ function WeeklyTimetable({ courses, onSelect }) {
                           key={`${course.offering_id}-${slot.slot_id}`}
                           onClick={() => onSelect(course.offering_id, slot.slot_id)}
                           aria-label={`${courseLabel(course)} ${WEEKDAY_LABELS[slot.weekday]} ${formatTime(slot.start_time)} 출결 내역 보기`}
-                          className="absolute overflow-auto break-words border border-white p-1 text-left text-[11px] leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+                          data-duration={blockEnd - blockStart}
+                          title={course.course_name + (slot.room ? ' · ' + slot.room : '')}
+                          className="absolute flex items-start overflow-hidden break-words border border-white p-[3px] text-left text-[11px] leading-[1.2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
                           style={{
                             backgroundColor: colorByCourse.get(course.offering_id).background,
                             color: colorByCourse.get(course.offering_id).text,
@@ -133,12 +157,10 @@ function WeeklyTimetable({ courses, onSelect }) {
                             width: `${100 / lanes}%`,
                           }}
                         >
-                          <span className="block font-bold">
-                            {course.course_name}
+                          <span data-course-label className="block w-full [overflow-wrap:anywhere]">
+                            <span className="block font-bold">{course.course_name}</span>
+                            {slot.room && <span className="mt-0.5 block">{slot.room}</span>}
                           </span>
-                          {slot.room && (
-                            <span className="mt-1 block">{slot.room}</span>
-                          )}
                         </button>
                       ))}
                   </div>
@@ -167,7 +189,7 @@ function WeeklyTimetable({ courses, onSelect }) {
   );
 }
 
-export default function Timetable({ courses = [], student, attendance = [], attendanceError = false, onRefresh }) {
+export default function Timetable({ courses = [], student, attendance = [], attendanceError = false, inquiries = [], inquiriesError = false, isRefreshing = false, refreshMessage = '', onRefresh }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("course");
   const selectedCourse = courses.find(
@@ -192,7 +214,7 @@ export default function Timetable({ courses = [], student, attendance = [], atte
   }
 
   if (selectedCourse && searchParams.get("view") === "attendance") {
-    return <AttendanceDetail course={selectedCourse} selectedSlotId={searchParams.get("slot")} records={attendance} hasError={attendanceError} onBack={showTimetable} onRefresh={onRefresh} />;
+    return <AttendanceDetail course={selectedCourse} selectedSlotId={searchParams.get("slot")} records={attendance} inquiries={inquiries} inquiriesError={inquiriesError} hasError={attendanceError} isRefreshing={isRefreshing} refreshMessage={refreshMessage} onBack={showTimetable} onRefresh={onRefresh} />;
   }
 
   return (

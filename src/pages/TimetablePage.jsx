@@ -10,6 +10,18 @@ export default function TimetablePage() {
   const { session, user, handleApiError } = useAuth();
   const [result, setResult] = useState({ state: "loading", courses: [], attendance: [] });
   const [attempt, setAttempt] = useState(0);
+  const [refreshState, setRefreshState] = useState({ busy: false, message: '' });
+
+  useEffect(() => {
+    if (refreshState.busy || !refreshState.message) return;
+    const timer = setTimeout(() => setRefreshState({ busy: false, message: '' }), 2500);
+    return () => clearTimeout(timer);
+  }, [refreshState.busy, refreshState.message]);
+
+  function refresh() {
+    setRefreshState({ busy: true, message: '출결·신청 내역을 새로 불러오는 중입니다.' });
+    setAttempt((value) => value + 1);
+  }
   // 상단 학기 선택 버튼(?year=2025&term=1)으로 고른 학기, 없으면 현재 학기
   const [searchParams] = useSearchParams();
   const [fallbackTerm] = useState(() => currentTerm(new Date()));
@@ -22,9 +34,19 @@ export default function TimetablePage() {
     Promise.allSettled([
       loadStudentTimetable(session, year, term, api),
       loadStudentAttendance(session, api),
+      api.getPosts(session.accessToken, { type: 'QUESTION', mine: true }),
     ])
-      .then(([timetable, attendance]) => {
+      .then(([timetable, attendance, inquiries]) => {
         if (!active) return;
+        if (attempt > 0) {
+          const succeeded = [timetable, attendance, inquiries].every((request) => request.status === 'fulfilled');
+          setRefreshState({
+            busy: false,
+            message: succeeded
+              ? '새로고침했어요.'
+              : '일부 내역을 새로 불러오지 못했습니다. 다시 시도해 주세요.',
+          });
+        }
         if (timetable.status === "rejected") {
           handleApiError(timetable.reason);
           setResult({ state: "error", session });
@@ -35,6 +57,8 @@ export default function TimetablePage() {
           state: "ready", session, courses: timetable.value,
           attendance: attendance.status === "fulfilled" ? attendance.value : [],
           attendanceError: attendance.status === "rejected",
+          inquiries: inquiries.status === "fulfilled" ? inquiries.value : [],
+          inquiriesError: inquiries.status === "rejected",
         });
       })
     return () => { active = false; };
@@ -46,7 +70,7 @@ export default function TimetablePage() {
   if (result.state === "error") {
     return (
       <div className="p-6" role="alert">
-        <p>시간표를 불러오지 못했습니다. 개발 서버와 데이터베이스를 확인해 주세요.</p>
+        <p>시간표를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
         <button className="mt-3 rounded bg-blue-700 px-4 py-2 text-white" onClick={() => {
           setResult({ state: "loading", courses: [] });
           setAttempt((value) => value + 1);
@@ -54,5 +78,5 @@ export default function TimetablePage() {
       </div>
     );
   }
-  return <Timetable courses={result.courses} student={user} attendance={result.attendance} attendanceError={result.attendanceError} onRefresh={() => setAttempt((value) => value + 1)} />;
+  return <Timetable courses={result.courses} student={user} attendance={result.attendance} inquiries={result.inquiries} inquiriesError={result.inquiriesError} attendanceError={result.attendanceError} isRefreshing={refreshState.busy} refreshMessage={refreshState.message} onRefresh={refresh} />;
 }

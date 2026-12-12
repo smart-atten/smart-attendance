@@ -54,7 +54,8 @@ class AttendanceCheckService {
         if (repository.findSuccessfulChecks(record.attendanceId()).containsKey(CHECKIN)) {
             throw conflict("이미 출석 처리된 강의입니다.");
         }
-        if (now.isBefore(times.checkinOpenAt()) || now.isAfter(times.checkinCloseAt())) {
+        if (now.isBefore(times.startsAt()) || now.isBefore(times.checkinOpenAt())
+                || !now.isBefore(times.endsAt()) || !now.isBefore(times.checkinCloseAt())) {
             repository.insertEvent(record.attendanceId(), userId, CHECKIN, false, record.status(), record.status(), "출석 가능 시간 아님", now);
             throw conflict("출석 가능 시간이 아닙니다.");
         }

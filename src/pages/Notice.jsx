@@ -129,7 +129,6 @@ export default function Notice() {
     <NoticeList
       state={result.state}
       notices={visible}
-      usingDemo={result.usingDemo}
       query={query}
       onQueryChange={setQuery}
       filter={filter}
