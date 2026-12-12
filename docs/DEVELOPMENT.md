@@ -27,7 +27,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 
 ## API
 
-| 경로 | 상태 |
+| 경로 | 설명 |
 |---|---|
 | `POST /api/auth/login` | 요청 `{ "studentNo": "...", "password": "...", "studentType": "UNDERGRAD" }` (`studentType`은 `UNDERGRAD`(학부) 또는 `GRADUATE`(대학원), `users.student_type`과 일치해야 함). 성공 시 `{ "accessToken": "...", "tokenType": "Bearer", "expiresIn": 2592000 }` (`expiresIn`은 초, 기본 30일). 빈 값·잘못된 학생 구분은 400, 학번·비밀번호·학생 구분이 틀리면 401. |
 | `GET /api/me/terms` | 내가 수강한 학기 목록 `[{ "academicYear": 2026, "termCode": "2" }]` (최근 학기부터). 출결조회/시간표 상단 학기 선택(전학년 시간표)에 사용 |
@@ -39,9 +39,8 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 | `GET /api/posts`, `GET /api/posts/{postId}`, `POST /api/posts`, `DELETE /api/posts/{postId}` | 공지·Q&A 게시글 목록(`type`, `mine`, `query` 필터)·상세·작성·삭제. 작성·삭제·내 문의는 로그인 토큰 필요 |
 | `POST /api/posts/{postId}/attachments`, `GET /api/posts/{postId}/attachments/{attachmentId}` | 게시글 첨부 사진 업로드·내려받기 |
 | `PATCH /api/me/settings` | 요청 `{ "pushEnabled": true }`. 로그인한 학생의 전체 푸시 알림 여부(`users.push_enabled`) 저장. 세부 알림 항목은 기기에 저장 |
-| `GET /api/notifications` | 501 미구현 |
 
-`src/api/apiClient.js`는 공통 요청 함수입니다. 화면은 모두 로그인 토큰으로 정식 API(`/api/me/...`)를 호출하며, 예전의 개발 모드 임시 로그인(학번만으로 로그인)은 제거했습니다. `/api/dev/...` 조회 API는 dev 프로필에서 DB를 직접 확인할 때만 씁니다. 알림 목록은 아직 구현하지 않았습니다.
+`src/api/apiClient.js`는 공통 요청 함수입니다. 화면은 모두 로그인 토큰으로 정식 API(`/api/me/...`)를 호출하며, 예전의 개발 모드 임시 로그인(학번만으로 로그인)은 제거했습니다. `/api/dev/...` 조회 API는 dev 프로필에서 DB를 직접 확인할 때만 씁니다.
 
 `PasswordService.hashPassword`, `matchesPassword`는 BCrypt로 학생 비밀번호를 해시하고 검증합니다. `users.password_hash`에 해시를 저장하며 `UNUSABLE` 값은 로그인할 수 없는 자리 표시자입니다. MySQL 접속 비밀번호는 서버가 DB에 접속할 때 원본이 필요하므로 해시로 대체할 수 없으며 `.env`와 환경 변수로 관리합니다.
 

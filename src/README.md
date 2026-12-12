@@ -18,28 +18,50 @@ React 애플리케이션은 저장소 루트의 `src/`에 있습니다. 별도�
 📁 src/
 ├── 📁 api/
 │   └── 📄 apiClient.js — 공통 API 요청
-├── 📁 auth/
+├── 📁 assets/
+│   ├── 📁 attendance/ — 출결 상세 아이콘 · 이은아
+│   │   ├── 📄 back.svg
+│   │   └── 📄 refresh.svg
+│   ├── 📄 hero.png
+│   ├── 📄 react.svg
+│   └── 📄 vite.svg
+├── 📁 auth/ — 로그인 상태 관리 · 유다연
 │   ├── 📄 AuthProvider.jsx — 로그인 상태·JWT 보관 · 유다연
 │   ├── 📄 RequireAuth.jsx — 로그인 필요 경로 보호 · 유다연
 │   ├── 📄 token.js — 토큰 저장·만료 확인 · 유다연
 │   └── 📄 useAuth.js — 로그인 정보 훅 · 유다연
-├── 📁 assets/
-│   ├── 📁 attendance/ — 출결 상세 아이콘 · 이은아
-│   ├── 📄 hero.png
-│   ├── 📄 react.svg
-│   └── 📄 vite.svg
 ├── 📁 components/
 │   ├── 📁 attendance/
 │   │   └── 📄 AttendanceDetail.jsx — 출결 상세 화면 · 이은아
-│   └── 📄 Navbar.jsx — 공통 메뉴 · 유다연
+│   ├── 📁 more/
+│   │   ├── 📄 AttendanceTest.jsx
+│   │   └── 📄 BeaconSensitivity.jsx
+│   ├── 📁 notice/
+│   │   ├── 📄 NoticeDetail.jsx — 공지 상세
+│   │   └── 📄 NoticeList.jsx — 공지 목록
+│   ├── 📁 qna/
+│   │   ├── 📄 InquiryFormView.jsx — 문의·이의신청 작성
+│   │   ├── 📄 MyInquiriesView.jsx — 내 문의내역
+│   │   ├── 📄 PostListView.jsx — 게시글 목록
+│   │   └── 📄 qnaUtils.js
+│   ├── 📁 settings/
+│   │   ├── 📄 AppReset.jsx
+│   │   ├── 📄 DeviceChange.jsx
+│   │   ├── 📄 PushSettings.jsx
+│   │   └── 📄 SubPageHeader.jsx
+│   ├── 📄 Navbar.jsx — 공통 메뉴 · 유다연
+│   └── 📄 TermSheet.jsx — 학기 선택
 ├── 📁 domain/
 │   ├── 📄 apiMappers.js — API 응답 → 도메인 규격 변환 · 유다연
 │   ├── 📄 attendance.js
+│   ├── 📄 bluetooth.js
+│   ├── 📄 notice.js
 │   ├── 📄 post.js
+│   ├── 📄 settings.js
 │   ├── 📄 timetable.js
 │   ├── 📄 timetableMapper.js — 시간표 데이터 변환 · 이은아
-│   ├── 📄 timetableScale.js — 시간표 시간축 · 이은아
 │   ├── 📄 timetableRequests.js — 시간표·출결 요청 · 이은아
+│   ├── 📄 timetableScale.js — 시간표 시간축 · 이은아
 │   ├── 📄 timetableSelection.js — 선택한 수업 시간 확인 · 이은아
 │   ├── 📄 todaySchedule.js — 학기와 오늘 강의 계산
 │   └── 📄 user.js
@@ -76,6 +98,6 @@ App.jsx → TimetablePage.jsx → timetableRequests.js → apiClient.js → 시�
              Timetable.jsx → AttendanceDetail.jsx
 ```
 
-시간표는 로그인 상태에 따라 개발용 학생 API 또는 토큰을 사용하는 정식 API를 호출합니다. 현재 날짜의 학기 시간표를 조회합니다. 로그인 토큰으로 해당 학생의 시간표와 출결을 조회합니다. 출석 체크 기능은 구현이 필요합니다.
+로그인 토큰으로 해당 학생의 시간표와 출결을 조회합니다. 처음에는 현재 학기를 보여 주고, 상단 학기 선택에서 다른 학기로 바꿀 수 있습니다. 홈에서는 출석·중간·퇴실체크를 할 수 있습니다.
 
-로그인 구현 후에는 공통 API 함수에 토큰을 전달하고, 서버가 검증한 학생의 수강 강좌와 출결만 반환하도록 연결합니다. 개발용 API는 snake_case 행을, 정식 API 계약은 `ApiContracts.java`의 camelCase 구조를 사용하므로 연결 시 형식에 맞춰야 합니다.
+공통 API 함수가 토큰을 전달하고, 서버는 토큰으로 확인한 학생의 수강 강좌와 출결만 반환합니다. 응답 형식은 `ApiContracts.java`의 camelCase 구조이며 `domain/apiMappers.js`에서 화면용 형식으로 바꿉니다.
