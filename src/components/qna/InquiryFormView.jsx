@@ -6,10 +6,10 @@ const MAX_BODY_LENGTH = 500;
 const MAX_FILES = 4;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
-export function InquiryFormView({ onBack, onSubmit, submitting, serverError }) {
-  const [category, setCategory] = useState('');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+export function InquiryFormView({ onBack, onSubmit, submitting, serverError, initialDraft }) {
+  const [category, setCategory] = useState(initialDraft?.category ?? '');
+  const [title, setTitle] = useState(initialDraft?.title ?? '');
+  const [body, setBody] = useState(initialDraft?.body ?? '');
   const [anonymous, setAnonymous] = useState(false);
   const [items, setItems] = useState([]);
   const [formError, setFormError] = useState('');
@@ -75,6 +75,10 @@ export function InquiryFormView({ onBack, onSubmit, submitting, serverError }) {
       setFormError('문의 내용을 입력해 주세요.');
       return;
     }
+    if (initialDraft?.relatedSessionId && body.trim() === initialDraft.body.trim()) {
+      setFormError('이의신청 사유를 작성해 주세요.');
+      return;
+    }
     setFormError('');
     await onSubmit({
       category,
@@ -89,7 +93,7 @@ export function InquiryFormView({ onBack, onSubmit, submitting, serverError }) {
 
   return (
     <form onSubmit={handleSubmit} className="min-h-full bg-white flex flex-col flex-1">
-      <SubHeaderBar title="1:1 문의하기" onBack={onBack} />
+      <SubHeaderBar title={initialDraft?.category === '이의신청' ? '이의신청' : '1:1 문의하기'} onBack={onBack} />
 
       <div className="flex-1 px-5 py-5 space-y-4">
         <div>
@@ -270,7 +274,7 @@ export function InquiryFormView({ onBack, onSubmit, submitting, serverError }) {
 export function InquiryCompleteView({ receipt, onConfirm, onGoMyInquiries }) {
   return (
     <div className="min-h-full bg-white flex flex-col flex-1">
-      <SubHeaderBar title="문의 완료" onBack={onConfirm} />
+      <SubHeaderBar title={receipt.relatedSessionId ? '이의신청 접수' : '문의 완료'} onBack={onConfirm} />
 
       <div className="flex-1 px-5 pt-8 pb-6 flex flex-col items-center">
         <div className="w-[78px] h-[78px] rounded-full bg-[#EBF3FE] flex items-center justify-center">
@@ -290,10 +294,10 @@ export function InquiryCompleteView({ receipt, onConfirm, onGoMyInquiries }) {
         </div>
 
         <h2 className="text-[20px] font-bold text-[#111827] mt-5 text-center">
-          문의가 접수되었습니다
+          {receipt.relatedSessionId ? '이의신청이 접수되었습니다' : '문의가 접수되었습니다'}
         </h2>
         <p className="text-[13px] text-[#6B7280] leading-[21px] mt-2 text-center">
-          담당자가 확인 후 빠르게 답변드리겠습니다.
+          {receipt.relatedSessionId ? '현재 답변 대기 중입니다. 답변은 내 문의내역에서 확인할 수 있어요.' : '담당자가 확인 후 빠르게 답변드리겠습니다.'}
         </p>
 
         <div className="w-full bg-[#F7F9FC] rounded-[18px] p-5 mt-7 space-y-4 text-[13px]">

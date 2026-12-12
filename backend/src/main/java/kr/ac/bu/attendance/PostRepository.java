@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 class PostRepository {
     private static final String POST_SELECT = """
         SELECT p.post_id, p.author_id, p.post_type, p.title, p.body, p.is_anonymous, p.is_faq,
-               p.answer_body, p.answered_at, p.created_at,
+               p.answer_body, p.answered_at, p.created_at, p.related_session_id,
                CASE WHEN p.is_anonymous THEN NULL ELSE u.display_name END AS author_display_name
           FROM posts p JOIN users u ON u.user_id = p.author_id
         """;
@@ -54,21 +54,42 @@ class PostRepository {
     }
 
     long insertPost(long authorId, String postType, String title, String body, boolean anonymous) {
+        return insertPost(authorId, postType, title, body, anonymous, null);
+    }
+
+    long insertPost(long authorId, String postType, String title, String body, boolean anonymous, Long sessionId) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         db.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO posts (author_id, post_type, title, body, is_anonymous) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO posts (author_id, post_type, title, body, is_anonymous, related_session_id) VALUES (?, ?, ?, ?, ?, ?)",
                 Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, authorId);
             ps.setString(2, postType);
             ps.setString(3, title);
             ps.setString(4, body);
             ps.setBoolean(5, anonymous);
+            ps.setObject(6, sessionId, java.sql.Types.BIGINT);
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
         if (key == null) throw new IllegalStateException("Failed to retrieve generated post_id");
         return key.longValue();
+    }
+
+    // 수강 행을 잠가 같은 학생·회차에 대한 동시 접수를 직렬화합니다.
+    boolean lockEnrolledSession(long userId, long sessionId) {
+        return !db.queryForList("""
+            SELECT e.enrollment_id FROM enrollments e
+            JOIN class_sessions s ON s.offering_id = e.offering_id
+            WHERE e.user_id = ? AND s.session_id = ? FOR UPDATE
+            """, userId, sessionId).isEmpty();
+    }
+
+    Optional<Long> findSessionInquiry(long userId, long sessionId) {
+        return db.queryForList("""
+            SELECT post_id FROM posts WHERE author_id = ? AND related_session_id = ?
+            AND deleted_at IS NULL ORDER BY post_id DESC LIMIT 1 FOR UPDATE
+            """, Long.class, userId, sessionId).stream().findFirst();
     }
 
     int softDeletePost(long postId, long authorId) {

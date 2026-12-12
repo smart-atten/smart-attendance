@@ -8,7 +8,7 @@ export async function apiRequest(path, { headers, ...options } = {}) {
       headers: { Accept: 'application/json', ...headers },
     })
   } catch {
-    throw new Error('서버에 연결하지 못했습니다. 서버 주소와 실행 상태를 확인하세요.')
+    throw new Error('연결하지 못했습니다. 잠시 후 다시 시도해 주세요.')
   }
   if (!response.ok) {
     let message = `요청 실패 (${response.status})`

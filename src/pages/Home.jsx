@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api/apiClient.js';
 import { useAuth } from '../auth/useAuth.js';
 import { ATTENDANCE_STATUS, ATTENDANCE_STATUS_UI } from '../domain/attendance.js';
 import { loadStudentAttendance, loadStudentTimetable } from '../domain/timetableRequests.js';
-import { buildTodayItems, currentTerm, toDateKey, toHHMM, timeOf } from '../domain/todaySchedule.js';
+import { academicWeek, canCheckAttendance, liveAttendanceStatus, buildTodayItems, currentTerm, toDateKey, toHHMM, timeOf } from '../domain/todaySchedule.js';
 
 const WEEKDAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
@@ -87,12 +87,12 @@ const CHECK_STYLE = {
   red: { box: 'bg-[#dc2626] border-[#dc2626] text-white', label: 'text-[#991b1b]' },
 };
 
-function CheckPanel({ item, marks, checking, onCheck }) {
+function CheckPanel({ item, marks, checking, onCheck, now }) {
   const { session } = item;
   return (
     <div className="border-t border-gray-300">
       <div className="bg-[#555555] text-white px-4 py-1.5 text-[12px] font-bold flex items-center gap-6">
-        <span>출석 : {session ? `${timeOf(session.checkin_open_at)} ~ ${timeOf(lateFrom(session))}` : '-'}</span>
+        <span>출석 : {session ? `${timeOf(session.starts_at)} ~ ${timeOf(lateFrom(session))}` : '-'}</span>
         <span>지각 : {session ? `${timeOf(lateFrom(session))} ~ ${timeOf(session.checkin_close_at)}` : '-'}</span>
       </div>
       <div className="bg-[#cccccc] px-3 py-4 grid grid-cols-4 gap-2 text-center">
@@ -102,7 +102,7 @@ function CheckPanel({ item, marks, checking, onCheck }) {
             <button
               key={btn.key}
               type="button"
-              disabled={checking}
+              disabled={checking || !canCheckAttendance(session, btn.key, marks, now)}
               onClick={() => onCheck(item, btn)}
               className="flex flex-col items-center justify-center gap-1.5 py-1 group disabled:opacity-60"
             >
@@ -156,11 +156,10 @@ export default function Home() {
     [data.sessions, data.courses, todayKey],
   );
 
-  // 주차는 날짜 계산이 아닌 DB의 week_no 사용 (오늘까지의 가장 최근 회차)
-  const weekNo = useMemo(() => {
-    const past = data.sessions.filter((s) => s.session_date <= todayKey);
-    return past.length ? past[past.length - 1].week_no : null;
-  }, [data.sessions, todayKey]);
+  const weekNo = useMemo(
+    () => academicWeek(data.sessions, data.courses, new Date(todayKey + 'T00:00:00')),
+    [data.sessions, data.courses, todayKey],
+  );
 
   const marksOf = (item) => {
     const { session } = item;
@@ -172,11 +171,11 @@ export default function Home() {
     return { ...data.checks[session.session_id], attend: attended };
   };
 
-  const handleCheck = useCallback(
-    async (item, btn) => {
+  const handleCheck = async (item, btn) => {
       setMessage(null);
       const { session } = item;
       if (!session) return setMessage({ key: item.key, text: '출석 회차가 등록되지 않은 강의입니다.' });
+      if (!canCheckAttendance(session, btn.key, marksOf(item), new Date())) return;
       if (!auth?.accessToken) return setMessage({ key: item.key, text: '로그인 정보를 확인해 주세요.' });
 
       setChecking(true);
@@ -204,9 +203,7 @@ export default function Home() {
       } finally {
         setChecking(false);
       }
-    },
-    [auth, handleApiError],
-  );
+  };
 
   return (
     <div className="min-h-full bg-[#e9ecef] flex flex-col font-sans select-none">
@@ -248,7 +245,7 @@ export default function Home() {
                   </div>
                   <div className="flex flex-col items-end space-y-1.5 shrink-0">
                     <span className="text-[13px] font-bold text-[#b91c1c]">일반강의</span>
-                    <div className="h-5 flex items-center">{item.session && <StatusIcon status={item.session.status} />}</div>
+                    <div className="h-5 flex items-center">{item.session && <StatusIcon status={liveAttendanceStatus(item.session, now)} />}</div>
                     <span className="text-[14px] font-bold text-gray-900 tracking-tight">
                       {item.start}~{item.end}
                     </span>
@@ -257,7 +254,7 @@ export default function Home() {
 
                 {isExpanded && (
                   <>
-                    <CheckPanel item={item} marks={marksOf(item)} checking={checking} onCheck={handleCheck} />
+                    <CheckPanel item={item} marks={marksOf(item)} checking={checking} onCheck={handleCheck} now={now} />
                     {message?.key === item.key && (
                       <p role={message.ok ? 'status' : 'alert'} className={`bg-[#cccccc] ${message.ok ? 'text-[#166534]' : 'text-[#991b1b]'} text-[12px] font-bold text-center pb-3 -mt-1`}>
                         {message.text}

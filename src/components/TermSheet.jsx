@@ -31,10 +31,23 @@ export default function TermSheet({ selected, onSelect, onClose }) {
     };
   }, [session, selected, handleApiError]);
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onClose]);
+
   return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end bg-black/40 p-3" onClick={onClose}>
-      <div role="dialog" aria-label="학기 선택" className="space-y-2" onClick={(event) => event.stopPropagation()}>
-        <ul className="max-h-[60vh] overflow-y-auto rounded-2xl bg-white/95 divide-y divide-gray-200">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="학기 선택" className="mx-auto w-full space-y-2 md:max-w-[416px]" onClick={(event) => event.stopPropagation()}>
+        <ul className="max-h-[min(60dvh,calc(100dvh-7rem))] overflow-y-auto rounded-2xl bg-white/95 divide-y divide-gray-200">
           {state.status === 'loading' && <li className="py-4 text-center text-sm text-gray-500" role="status">학기를 불러오는 중입니다.</li>}
           {state.terms.map(({ year, term }) => {
             const isSelected = year === selected.year && term === selected.term;
