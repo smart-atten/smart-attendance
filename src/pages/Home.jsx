@@ -102,7 +102,8 @@ function CheckPanel({ item, marks, checking, onCheck, now }) {
             <button
               key={btn.key}
               type="button"
-              disabled={checking || !canCheckAttendance(session, btn.key, marks, now)}
+              // 출석체크는 시간이 아니어도 누를 수 있게 두고, 누르면 이유를 안내합니다.
+              disabled={checking || (btn.key === 'attend' ? Boolean(marks.attend) : !canCheckAttendance(session, btn.key, marks, now))}
               onClick={() => onCheck(item, btn)}
               className="flex flex-col items-center justify-center gap-1.5 py-1 group disabled:opacity-60"
             >
@@ -175,7 +176,10 @@ export default function Home() {
       setMessage(null);
       const { session } = item;
       if (!session) return setMessage({ key: item.key, text: '출석 회차가 등록되지 않은 강의입니다.' });
-      if (!canCheckAttendance(session, btn.key, marksOf(item), new Date())) return;
+      if (!canCheckAttendance(session, btn.key, marksOf(item), new Date())) {
+        if (btn.key === 'attend' && !marksOf(item).attend) setMessage({ key: item.key, text: '출석 가능 시간이 아닙니다.' });
+        return;
+      }
       if (!auth?.accessToken) return setMessage({ key: item.key, text: '로그인 정보를 확인해 주세요.' });
 
       setChecking(true);
